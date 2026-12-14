@@ -9,7 +9,8 @@
     "test:erp": "node --test test/erp-*.test.js",
     "build:win:installer": "electron-builder --win nsis",
     "build:win:portable": "electron-builder --win portable",
-    "build:win:unpacked": "electron-builder --win dir"
+    "build:win:unpacked": "electron-builder --win dir",
+    "publish:win:installer": "electron-builder --win nsis --publish always"
   },
   "devDependencies": {
     "electron": "^45.2.1",
@@ -19,6 +20,7 @@
     "@zxing/library": "^0.23.0",
     "adm-zip": "^0.6.1",
     "bwip-js": "^4.11.4",
+    "electron-updater": "^6.6.2",
     "pngjs": "^7.0.0",
     "sql.js": "^1.13.0"
   },
@@ -45,6 +47,13 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "joaocentralflor",
+      "repo": "whatsapp-desktop",
+      "private": false,
+      "releaseType": "release"
     }
   }
 }

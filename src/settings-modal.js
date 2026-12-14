@@ -94,6 +94,8 @@
   let erpOrderFilter = 'all';
   let erpOrderQuery = '';
   let busy = false;
+  let updateStatus = null;
+  let unsubUpdateStatus = null;
 
   const groups = () => [
     { title: 'SESSÃO', items: [['general', 'Geral', 'sliders'], ['appearance', 'Aparência', 'palette']] },
@@ -114,10 +116,21 @@
     });
   }
 
+  async function refreshUpdateStatus() {
+    try {
+      if (typeof api().getUpdateStatus === 'function') {
+        updateStatus = await api().getUpdateStatus();
+      }
+    } catch (_) {
+      // Sem status de atualização não há o que exibir.
+    }
+  }
+
   async function refreshState() {
     state = await api().getState();
     state.theme = T.getThemeMode();
     applyColorTheme();
+    await refreshUpdateStatus();
   }
 
   function toast(message, isError) {
@@ -158,7 +171,28 @@
 
   /* ---------------- Conteúdo das abas ---------------- */
 
-  function viewGeneral() {
+    function viewUpdatesCard() {
+    const s = updateStatus || { status: 'idle' };
+    const current = s.currentVersion || '-';
+    let statusText = 'Clique em "Verificar atualizações" para consultar o GitHub.';
+    if (s.status === 'dev') statusText = s.message || 'Atualizações automáticas só funcionam na versão instalada.';
+    else if (s.status === 'checking') statusText = 'Verificando atualizações...';
+    else if (s.status === 'available') statusText = s.message || ('Nova versão ' + (s.availableVersion || '') + ' disponível. Baixando...');
+    else if (s.status === 'downloading') statusText = s.message || ('Baixando atualização (' + (s.percent || 0) + '%)...');
+    else if (s.status === 'downloaded') statusText = s.message || ('Versão ' + (s.availableVersion || '') + ' pronta para instalar.');
+    else if (s.status === 'up-to-date') statusText = 'Você está na versão mais recente (' + current + ').';
+    else if (s.status === 'error') statusText = 'Não foi possível verificar: ' + (s.message || 'erro desconhecido');
+    const installBtn = s.status === 'downloaded'
+      ? '<button type="button" class="btn btn--primary" data-action="update-install">Instalar e reiniciar</button>'
+      : '<button type="button" class="btn" data-action="update-check"' + (s.status === 'checking' || s.status === 'downloading' ? ' disabled' : '') + '>Verificar atualizações</button>';
+    return '<div class="cfg-card">' +
+      '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon('download') + '</span><div><h4>Atualizações</h4><p>Versão atual: <b>' + esc(current) + '</b></p></div></div>' +
+      '<p class="cfg-help" data-role="update-status">' + esc(statusText) + '</p>' +
+      '<div class="cfg-actions cfg-actions--tight">' + installBtn + '</div>' +
+      '</div>';
+  }
+
+function viewGeneral() {
     return '<div class="cfg-card">' +
       '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon('clock') + '</span><div><h4>Sessão de trabalho</h4><p>Defina quando o PIN será solicitado.</p></div></div>' +
       '<div class="cfg-row"><span class="cfg-label">Tempo limite</span><span class="cfg-control"><input class="cfg-input" type="number" min="1" max="1440" step="1" value="' + esc(state.sessionTimeoutMinutes) + '" data-field="sessionTimeout"><span class="cfg-suffix">min</span></span></div>' +
@@ -757,6 +791,7 @@
   }
 
   function close() {
+    if (typeof unsubUpdateStatus === 'function') { unsubUpdateStatus(); unsubUpdateStatus = null; }
     if (backdrop) { backdrop.remove(); backdrop = null; root = null; }
     editor = null;
     document.removeEventListener('keydown', onKeydown);
@@ -786,6 +821,13 @@
     document.body.append(backdrop);
     document.addEventListener('keydown', onKeydown);
     render();
+    if (typeof api().onUpdateStatus === 'function') {
+      if (typeof unsubUpdateStatus === 'function') unsubUpdateStatus();
+      unsubUpdateStatus = api().onUpdateStatus((status) => {
+        updateStatus = { ...(updateStatus || {}), ...(status || {}) };
+        if (root && activeTab === 'general') render();
+      });
+    }
     const first = root.querySelector('.ds-scroll input, .ds-scroll button');
     if (first) first.focus();
   }
@@ -858,6 +900,23 @@
       case 'edit-quick': openQuickEditor((state.quickMessages || []).find((q) => q.id === id) || {}); break;
       case 'editor-cancel': editor = null; render(); break;
       case 'editor-save': await saveEditor(); break;
+
+      case 'update-check': {
+        try {
+          updateStatus = { ...(updateStatus || {}), status: 'checking', message: null };
+          if (activeTab === 'general') render();
+          if (typeof api().checkForUpdates === 'function') await api().checkForUpdates();
+          await refreshUpdateStatus();
+          if (activeTab === 'general') render();
+        } catch (e) { toast((e && e.message) || 'Não foi possível verificar atualizações.', true); }
+        break;
+      }
+      case 'update-install': {
+        try {
+          if (typeof api().installUpdate === 'function') await api().installUpdate();
+        } catch (e) { toast((e && e.message) || 'Não foi possível instalar a atualização.', true); }
+        break;
+      }
 
       case 'backup-toggle': backupOpen = !backupOpen; render(); break;
       case 'quick-export': {

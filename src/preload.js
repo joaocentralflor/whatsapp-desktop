@@ -82,6 +82,14 @@ contextBridge.exposeInMainWorld('whatsAppApp', {
     ipcRenderer.on('app:conversation-changed', listener);
     return () => ipcRenderer.removeListener('app:conversation-changed', listener);
   },
+  getUpdateStatus: () => ipcRenderer.invoke('app:update-get-status'),
+  checkForUpdates: () => ipcRenderer.invoke('app:update-check'),
+  installUpdate: () => ipcRenderer.invoke('app:update-install'),
+  onUpdateStatus: (callback) => {
+    const listener = (_event, status) => callback(status);
+    ipcRenderer.on('app:update-status', listener);
+    return () => ipcRenderer.removeListener('app:update-status', listener);
+  },
   // Módulo ERP: um único canal de chamada e um evento de status.
   erpInvoke: (action, payload) => ipcRenderer.invoke('erp:invoke', action, payload || {}),
   onErpStatus: (callback) => {

@@ -1,4 +1,5 @@
 const { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, nativeImage, safeStorage, session, shell } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fsSync = require('node:fs');
 const fs = require('node:fs/promises');
@@ -1978,6 +1979,96 @@ ipcMain.handle('app:get-state', () => ({
   quickMessages: listQuickMessages(),
 }));
 ipcMain.handle('app:get-resource-usage', getAppResourceUsage);
+
+let appUpdateStatus = { status: 'idle', version: null, message: null, percent: 0, availableVersion: null };
+
+function sendUpdateStatus(patch) {
+  appUpdateStatus = { ...appUpdateStatus, ...patch };
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('app:update-status', appUpdateStatus);
+  }
+}
+
+function setupAutoUpdater() {
+  // Em desenvolvimento o auto-update não é confiável; só ativa no app empacotado.
+  if (!app.isPackaged) {
+    sendUpdateStatus({ status: 'dev', message: 'Atualizações automáticas só funcionam na versão instalada.' });
+    return;
+  }
+
+  // Repo GitHub privado: o cliente precisa de token com permissão de leitura (Contents: Read).
+  // Configure WHATSAPP_DESKTOP_UPDATE_TOKEN (ou GH_TOKEN) no ambiente da máquina do usuário.
+  const token = process.env.WHATSAPP_DESKTOP_UPDATE_TOKEN || process.env.GH_TOKEN || '';
+  if (token) {
+    autoUpdater.requestHeaders = { ...(autoUpdater.requestHeaders || {}), authorization: `token ${token}` };
+  }
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.allowPrerelease = false;
+
+  autoUpdater.on('checking-for-update', () => sendUpdateStatus({ status: 'checking', message: null }));
+  autoUpdater.on('update-available', (info) => sendUpdateStatus({
+    status: 'available',
+    availableVersion: info?.version || null,
+    percent: 0,
+    message: `Nova versão ${info?.version || ''} disponível. Baixando...`,
+  }));
+  autoUpdater.on('update-not-available', (info) => sendUpdateStatus({
+    status: 'up-to-date',
+    availableVersion: null,
+    version: info?.version || app.getVersion(),
+    percent: 0,
+    message: null,
+  }));
+  autoUpdater.on('download-progress', (progress) => sendUpdateStatus({
+    status: 'downloading',
+    percent: Math.round(progress?.percent || 0),
+    message: `Baixando atualização (${Math.round(progress?.percent || 0)}%)...`,
+  }));
+  autoUpdater.on('update-downloaded', (info) => sendUpdateStatus({
+    status: 'downloaded',
+    availableVersion: info?.version || null,
+    percent: 100,
+    message: `Versão ${info?.version || ''} pronta para instalar.`,
+  }));
+  autoUpdater.on('error', (err) => {
+    const message = err?.message || String(err);
+    writeDiagnosticLog('auto-updater', { message });
+    sendUpdateStatus({ status: 'error', message });
+  });
+
+  const check = async () => {
+    try {
+      await autoUpdater.checkForUpdates();
+    } catch (err) {
+      const message = err?.message || String(err);
+      writeDiagnosticLog('auto-updater-check', { message });
+      sendUpdateStatus({ status: 'error', message });
+    }
+  };
+
+  // Primeira verificação após abrir; depois a cada 4 horas.
+  setTimeout(check, 5000);
+  setInterval(check, 4 * 60 * 60 * 1000);
+}
+
+ipcMain.handle('app:update-get-status', () => ({ ...appUpdateStatus, currentVersion: app.getVersion() }));
+ipcMain.handle('app:update-check', async () => {
+  if (!app.isPackaged) return { ...appUpdateStatus, currentVersion: app.getVersion() };
+  try {
+    await autoUpdater.checkForUpdates();
+  } catch (err) {
+    sendUpdateStatus({ status: 'error', message: err?.message || String(err) });
+  }
+  return { ...appUpdateStatus, currentVersion: app.getVersion() };
+});
+ipcMain.handle('app:update-install', () => {
+  if (!app.isPackaged) return false;
+  autoUpdater.quitAndInstall();
+  return true;
+});
+
 ipcMain.on('app:renderer-error', (_event, payload) => {
   writeDiagnosticLog('renderer', payload);
 });
@@ -2724,6 +2815,7 @@ app.whenReady().then(async () => {
   await fs.mkdir(quickMessagesRoot, { recursive: true });
   await initializeErp();
   createMainWindow();
+  setupAutoUpdater();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createMainWindow();
