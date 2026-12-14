@@ -1,0 +1,50 @@
+{
+  "name": "whatsapp-desktop-guard",
+  "version": "1.0.0",
+  "description": "A desktop launcher for isolated WhatsApp Web sessions with a PIN gate.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "test:erp": "node --test test/erp-*.test.js",
+    "build:win:installer": "electron-builder --win nsis",
+    "build:win:portable": "electron-builder --win portable",
+    "build:win:unpacked": "electron-builder --win dir"
+  },
+  "devDependencies": {
+    "electron": "^45.2.1",
+    "electron-builder": "^26.0.12"
+  },
+  "dependencies": {
+    "@zxing/library": "^0.23.0",
+    "adm-zip": "^0.6.1",
+    "bwip-js": "^4.11.4",
+    "pngjs": "^7.0.0",
+    "sql.js": "^1.13.0"
+  },
+  "build": {
+    "appId": "com.whatsappdesktop.guard",
+    "productName": "WhatsApp Desktop",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "node_modules/**/*",
+      "!test/**/*",
+      "!README.md"
+    ],
+    "win": {
+      "icon": "src/assets/app-icon.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  }
+}

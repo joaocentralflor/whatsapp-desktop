@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>Repro ícone nav ativo</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="erp-styles.css">
+  <link rel="stylesheet" href="settings-modal.css">
+</head>
+<body>
+  <svg id="settings-icon-sprite" class="icon-sprite" aria-hidden="true">
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2M15 8V2"/><path d="M18 8v2a6 6 0 0 1-12 0V8"/><path d="M6 8h12"/></symbol>
+  </svg>
+  <div class="dialog-backdrop settings-modal-backdrop">
+    <section class="settings-modal">
+      <aside class="ds-side">
+        <nav class="ds-nav">
+          <div class="ds-nav-group"><span class="ds-nav-title">SESSÃO</span></div>
+          <div class="ds-nav-group"><span class="ds-nav-title">INTELIGÊNCIA</span></div>
+          <div class="ds-nav-group">
+            <span class="ds-nav-title">INTEGRAÇÕES</span>
+            <button type="button" class="ds-nav-item is-active"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg><span>Conexão</span></button>
+          </div>
+        </nav>
+      </aside>
+    </section>
+  </div>
+</body>
+</html>

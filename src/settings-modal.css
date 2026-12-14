@@ -1,0 +1,793 @@
+/* ============================================================
+   Modal de Configurações — extraído de design/modal-configuracoes-opcoes.html
+
+   Observações de integração:
+   - O CSP do app é `style-src 'self'`: este arquivo não usa atributos style inline.
+   - As cores personalizadas são aplicadas por JS via
+     document.documentElement.style.setProperty(...), por isso os tokens
+     CSS abaixo devem ser mantidos exatamente como estão.
+   - Regras com seletores que também existem em styles.css/erp-styles.css
+     (.panel, .dialog-backdrop, .button, .btn, .cfg-help, [hidden], .icon,
+     .erp-*, etc.) ficam escopadas sob `.settings-modal`.
+   - A raiz do modal no protótipo era `.mock`; no app ela é `.settings-modal`.
+   - A "prévia" do protótipo (.page-head, .showcase, .stage, .theme-switch,
+     .reset-btn) não faz parte do modal e foi deliberadamente omitida.
+   ============================================================ */
+
+/* ============================================================
+   Design tokens (mesmos do app em src/styles.css)
+   ============================================================ */
+:root {
+  color-scheme: light;
+  --app-bg: #f5f7f6;
+  --text: #17211e;
+  --muted: #66716d;
+  --soft-text: #7a8580;
+  --surface: #fff;
+  --surface-hover: #f1f5f3;
+  --border: #e4e9e6;
+  --border-strong: #d8e0dc;
+  --border-card: #e2e8e4;
+  --input-bg: #fff;
+  --danger: #a63e35;
+  --on-danger: #fff;
+  --danger-bg: #fff4f2;
+  --danger-border: #f0d7d4;
+  --success: #128c7e;
+  --success-bg: #e8f5f1;
+  --accent: #128c7e;
+  --accent-hover: #0f7669;
+  --accent-soft: #e8f5f1;
+  /* Cor usada sobre fondos de destaque. O JS recalcula por contraste */
+  --on-accent: #fff;
+  --dialog-backdrop: rgb(20 31 27 / 42%);
+  --panel-shadow: 0 12px 35px rgb(26 51 41 / 12%);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #111816;
+  --text: #e6eeea;
+  --muted: #a3b0aa;
+  --soft-text: #87958e;
+  --surface: #1b2420;
+  --surface-hover: #26332d;
+  --border: #303d36;
+  --border-strong: #46564d;
+  --border-card: #334139;
+  --input-bg: #151d19;
+  --danger: #ff9a8d;
+  --on-danger: #10201b;
+  --danger-bg: #38221f;
+  --danger-border: #59332e;
+  --success: #64cdbb;
+  --success-bg: #203b34;
+  --accent: #64cdbb;
+  --accent-hover: #7ad9c9;
+  --accent-soft: #203b34;
+  --on-accent: #10201b;
+  --dialog-backdrop: rgb(0 0 0 / 58%);
+  --panel-shadow: 0 12px 35px rgb(0 0 0 / 35%);
+}
+
+/* Temas de cor (independentes do modo claro/escuro) */
+:root[data-color="black"] {
+  --accent: #2d3430; --accent-hover: #1c211e; --accent-soft: #e9ecea;
+  --app-bg: #f4f5f4; --surface: #fff; --surface-hover: #eceeec;
+  --border: #dfe3e0; --border-strong: #ced4cf; --border-card: #e2e6e3;
+}
+:root[data-color="blue"] {
+  --accent: #2563eb; --accent-hover: #1d4ed8; --accent-soft: #e8efff;
+  --app-bg: #f3f7ff; --surface: #fff; --surface-hover: #eaf1ff;
+  --border: #d9e5fb; --border-strong: #c3d6f8; --border-card: #e4ecfb;
+}
+:root[data-color="purple"] {
+  --accent: #7c3aed; --accent-hover: #6d28d9; --accent-soft: #f1eaff;
+  --app-bg: #f8f5ff; --surface: #fff; --surface-hover: #f0eaff;
+  --border: #e3d9fb; --border-strong: #d1c0f7; --border-card: #ebe4fa;
+}
+:root[data-color="orange"] {
+  --accent: #ea580c; --accent-hover: #c2410c; --accent-soft: #fff0e6;
+  --app-bg: #fff8f3; --surface: #fff; --surface-hover: #fff0e6;
+  --border: #f5e0d0; --border-strong: #eccbb2; --border-card: #f7e9dd;
+}
+:root[data-theme="dark"][data-color="black"] {
+  --accent: #e6eae7; --accent-hover: #fff; --accent-soft: #252c28;
+  --app-bg: #080a09; --surface: #101312; --surface-hover: #1b201d;
+  --border: #2a302c; --border-strong: #3b433e; --border-card: #242a26;
+}
+:root[data-theme="dark"][data-color="blue"] {
+  --accent: #7ea6ff; --accent-hover: #9bb8ff; --accent-soft: #1d2a41;
+  --app-bg: #0b1220; --surface: #121b2b; --surface-hover: #1a2940;
+  --border: #28374d; --border-strong: #3a4d68; --border-card: #202e42;
+}
+:root[data-theme="dark"][data-color="purple"] {
+  --accent: #b79cff; --accent-hover: #cdbaff; --accent-soft: #2a2340;
+  --app-bg: #110d1e; --surface: #1a1529; --surface-hover: #251e3b;
+  --border: #322a4a; --border-strong: #473a68; --border-card: #28203c;
+}
+:root[data-theme="dark"][data-color="orange"] {
+  --accent: #ffab73; --accent-hover: #ffc191; --accent-soft: #3a271c;
+  --app-bg: #1c1109; --surface: #26180e; --surface-hover: #372315;
+  --border: #4a3323; --border-strong: #65472f; --border-card: #322116;
+}
+:root[data-color]:not([data-color="default"]) {
+  --success: var(--accent);
+  --success-bg: var(--accent-soft);
+  --input-bg: var(--surface);
+}
+
+/* ============================================================
+   Sprite de ícones e utilitários
+   ============================================================ */
+.icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon {
+  width: 16px; height: 16px; flex: none;
+  fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.settings-modal [hidden] { display: none !important; }
+
+/* ============================================================
+   Modal — base comum (substitui o .mock do protótipo)
+   ============================================================ */
+.settings-modal {
+  position: relative;
+  width: min(100%, 1050px);
+  height: min(90vh, 750px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 22%);
+  overflow: hidden;
+  font-size: 14px;
+}
+.settings-modal.mock--desktop { flex-direction: row; }
+
+/* O overlay do modal (e, por consequência, o modal) deve ficar acima do menu
+   lateral e da alça de redimensionamento (z-index 10 e 20 em styles.css). */
+.settings-modal-backdrop { z-index: 30; }
+
+.settings-modal .icon-btn {
+  width: 28px; height: 28px; flex: none; display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: 7px;
+  color: var(--muted); background: var(--surface); cursor: pointer;
+}
+.settings-modal .icon-btn:hover { color: var(--text); background: var(--surface-hover); }
+.settings-modal .btn {
+  min-height: 32px; padding: 0 12px;
+  border: 1px solid var(--border-strong); border-radius: 7px;
+  font: inherit; font-size: 12.5px; font-weight: 600;
+  color: var(--text); background: var(--surface); cursor: pointer;
+}
+.settings-modal .btn:hover { background: var(--surface-hover); }
+.settings-modal .btn--primary { border-color: var(--accent); color: var(--on-accent, #fff); background: var(--accent); }
+.settings-modal .btn--primary:hover { background: var(--accent-hover); }
+
+/* ============================================================
+   Conteúdo das seções (.cfg-*)
+   ============================================================ */
+.settings-modal .cfg-list { display: grid; gap: 8px; }
+.settings-modal .cfg-card {
+  padding: 11px 12px; border: 1px solid var(--border-card);
+  border-radius: 10px; background: var(--surface);
+}
+.settings-modal .cfg-card + .cfg-card { margin-top: 10px; }
+.settings-modal .cfg-list .cfg-card + .cfg-card { margin-top: 0; }
+.settings-modal .cfg-card-head { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+.settings-modal .cfg-card-icon {
+  width: 28px; height: 28px; flex: none; display: grid; place-items: center;
+  border-radius: 8px; color: var(--accent); background: var(--accent-soft);
+}
+.settings-modal .cfg-card-icon .icon { width: 15px; height: 15px; }
+.settings-modal .cfg-card h4 { margin: 0; font-size: 13px; letter-spacing: -.1px; }
+.settings-modal .cfg-card-head > div { min-width: 0; flex: 1; }
+.settings-modal .cfg-card-head p { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+.settings-modal .cfg-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 0; border-top: 1px solid var(--border);
+}
+.settings-modal .cfg-row:first-of-type { border-top: 0; }
+.settings-modal .cfg-label { font-size: 12px; font-weight: 600; }
+.settings-modal .cfg-value { color: var(--muted); font-size: 11.5px; text-align: right; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-modal .cfg-help { margin: 3px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.settings-modal .cfg-control { display: flex; align-items: center; gap: 5px; flex: none; }
+.settings-modal .cfg-input {
+  width: 64px; height: 29px; padding: 0 8px;
+  border: 1px solid var(--border-strong); border-radius: 6px;
+  background: var(--input-bg); color: var(--text); font: inherit; font-size: 12px;
+}
+.settings-modal .cfg-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.settings-modal .cfg-suffix { color: var(--muted); font-size: 11px; }
+.settings-modal .cfg-switch {
+  width: 32px; height: 18px; flex: none; position: relative;
+  padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--border-strong); transition: background .15s ease;
+}
+.settings-modal .cfg-switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%); transition: transform .15s ease;
+}
+.settings-modal .cfg-switch.is-on { background: var(--accent); }
+.settings-modal .cfg-switch.is-on::after { transform: translateX(14px); }
+.settings-modal .cfg-note {
+  display: flex; align-items: flex-start; gap: 7px;
+  padding: 8px 10px; margin-bottom: 9px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--accent-soft); color: var(--text); font-size: 11.5px; line-height: 1.4;
+}
+.settings-modal .cfg-note .icon { width: 14px; height: 14px; color: var(--accent); margin-top: 1px; }
+.settings-modal .cfg-note--muted { background: var(--surface-hover); }
+.settings-modal .cfg-note--muted .icon { color: var(--muted); }
+.settings-modal .cfg-badge {
+  flex: none; padding: 3px 7px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 700;
+  color: var(--muted); background: var(--surface-hover); border: 1px solid var(--border);
+}
+.settings-modal .cfg-badge--accent { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.settings-modal .cfg-badge--success { color: var(--success); background: var(--success-bg); border-color: transparent; }
+.settings-modal .cfg-badge--danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
+/* Botão manual de status (Ativo/Inativo) da conexão com o ERP. */
+.settings-modal .cfg-status-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 10.5px; font-weight: 700; line-height: 1.5;
+  color: var(--muted); background: var(--surface-hover); border: 1px solid var(--border);
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.settings-modal .cfg-status-btn::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; opacity: .85;
+}
+.settings-modal .cfg-status-btn:hover { border-color: var(--border-strong); }
+.settings-modal .cfg-status-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.settings-modal .cfg-status-btn.is-active { color: var(--success); background: var(--success-bg); border-color: transparent; }
+.settings-modal .cfg-status-btn.is-inactive { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
+.settings-modal .erp-hint--inline { margin: 0; flex: 1; min-width: 160px; }
+.settings-modal .cfg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 9px; }
+.settings-modal .cfg-actions--tight { margin-top: 7px; }
+.settings-modal .mini-btn {
+  min-height: 25px; padding: 0 8px;
+  border: 1px solid var(--border-strong); border-radius: 6px;
+  font: inherit; font-size: 10.5px; font-weight: 600;
+  color: var(--muted); background: var(--surface); cursor: pointer;
+}
+.settings-modal .mini-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.settings-modal .mini-btn.is-active { color: var(--on-accent, #fff); border-color: var(--accent); background: var(--accent); }
+.settings-modal .mini-btn--danger:hover:not(:disabled) { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+.settings-modal .mini-btn:disabled { opacity: .45; cursor: not-allowed; }
+.settings-modal .cfg-status { color: var(--muted); font-size: 10.5px; }
+.settings-modal .cfg-status--ok { color: var(--success); }
+.settings-modal .cfg-status--error { color: var(--danger); }
+.settings-modal .cfg-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 11.5px; border: 1px dashed var(--border-strong); border-radius: 9px; }
+.settings-modal .cfg-add {
+  width: 100%; margin-top: 8px; min-height: 31px;
+  border: 1px dashed var(--border-strong); border-radius: 8px;
+  color: var(--accent); background: transparent;
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.settings-modal .cfg-add:hover { background: var(--accent-soft); border-color: var(--accent); }
+.settings-modal .cfg-code {
+  margin: 7px 0; padding: 8px 9px; border: 1px solid var(--border);
+  border-radius: 7px; background: var(--input-bg); color: var(--muted);
+  font-family: Consolas, "SF Mono", monospace; font-size: 11px; line-height: 1.5;
+  max-height: 62px; overflow: auto; white-space: pre-wrap;
+}
+.settings-modal .cfg-code--inline { margin: 0; padding: 4px 7px; max-width: 155px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.settings-modal .cfg-segment {
+  display: flex; gap: 3px; padding: 3px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--app-bg);
+}
+.settings-modal .cfg-segment button {
+  flex: 1; min-height: 27px; border: 0; border-radius: 6px;
+  font: inherit; font-size: 11.5px; font-weight: 600;
+  color: var(--muted); background: transparent; cursor: pointer;
+}
+.settings-modal .cfg-segment button.is-active { color: var(--text); background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
+
+/* Histórico e barras de rolagem */
+.settings-modal .cfg-history { display: grid; gap: 4px; }
+.settings-modal .cfg-history-item {
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; font-size: 11px;
+}
+.settings-modal .cfg-history-item .dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--success); }
+.settings-modal .cfg-history-item .dot.is-error { background: var(--danger); }
+.settings-modal .cfg-history-item time { color: var(--muted); flex: none; }
+.settings-modal .cfg-history-item span:last-child { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-modal .ds-scroll, .settings-modal .cfg-scroll { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.settings-modal .ds-scroll::-webkit-scrollbar, .settings-modal .cfg-scroll::-webkit-scrollbar { width: 6px; }
+.settings-modal .ds-scroll::-webkit-scrollbar-thumb, .settings-modal .cfg-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; }
+
+/* ============================================================
+   Seção de backup das mensagens rápidas (acordeão)
+   ============================================================ */
+.settings-modal .backup-section-label {
+  display: flex; align-items: center; gap: 9px;
+  margin: 22px 0 9px;
+  color: var(--soft-text); font-size: 10px; font-weight: 800;
+  letter-spacing: 1.1px; text-transform: uppercase;
+}
+.settings-modal .backup-section-label::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.settings-modal .backup-card {
+  border-color: var(--border-strong); background: var(--surface-hover);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.settings-modal .backup-toggle {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  padding: 11px 12px; border: 0; border-radius: 9px;
+  font: inherit; text-align: left; color: var(--text);
+  background: transparent; cursor: pointer;
+}
+.settings-modal .backup-toggle:hover { background: var(--surface); }
+.settings-modal .backup-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.settings-modal .backup-toggle-icon {
+  width: 28px; height: 28px; flex: none; display: grid; place-items: center;
+  border-radius: 8px; color: var(--accent); background: var(--accent-soft);
+}
+.settings-modal .backup-toggle-icon .icon { width: 15px; height: 15px; }
+.settings-modal .backup-toggle-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.settings-modal .backup-toggle-copy strong { font-size: 12.5px; }
+.settings-modal .backup-toggle-copy small { color: var(--muted); font-size: 11px; }
+.settings-modal .backup-chevron { width: 15px; height: 15px; color: var(--muted); flex: none; transition: transform .18s ease; }
+.settings-modal .backup-toggle[aria-expanded="true"] .backup-chevron { transform: rotate(180deg); }
+.settings-modal .backup-panel { padding: 0 12px 12px; }
+.settings-modal .backup-panel[hidden] { display: none; }
+.settings-modal .backup-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.settings-modal .backup-btn {
+  display: flex; align-items: center; gap: 8px; text-align: left;
+  min-height: 44px; padding: 7px 10px;
+  border: 1px solid var(--border-strong); border-radius: 9px;
+  font: inherit; color: var(--text); background: var(--surface); cursor: pointer;
+  transition: border-color .14s ease, box-shadow .14s ease, transform .14s ease;
+}
+.settings-modal .backup-btn:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 4px 12px rgb(18 140 126 / 10%); transform: translateY(-1px); }
+.settings-modal .backup-btn:disabled { opacity: .55; cursor: wait; }
+.settings-modal .backup-btn .backup-btn-icon {
+  width: 28px; height: 28px; flex: none; display: grid; place-items: center;
+  border-radius: 7px; color: var(--accent); background: var(--accent-soft);
+}
+.settings-modal .backup-btn .backup-btn-icon .icon { width: 15px; height: 15px; }
+.settings-modal .backup-btn .backup-btn-copy { display: grid; gap: 1px; min-width: 0; }
+.settings-modal .backup-btn strong { font-size: 12px; font-weight: 700; }
+.settings-modal .backup-btn small { color: var(--muted); font-size: 10.5px; }
+.settings-modal .backup-btn--primary { border-color: var(--accent); }
+.settings-modal .backup-btn--primary .backup-btn-icon { color: var(--on-accent, #fff); background: var(--accent); }
+.settings-modal .backup-drop {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 8px; padding: 9px;
+  border: 1px dashed var(--border-strong); border-radius: 8px;
+  color: var(--muted); font-size: 11px; text-align: center; cursor: pointer;
+  transition: border-color .14s ease, background .14s ease;
+}
+.settings-modal .backup-drop:hover, .settings-modal .backup-drop.is-dragover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.settings-modal .backup-drop .icon { width: 14px; height: 14px; }
+.settings-modal .backup-status {
+  display: flex; align-items: flex-start; gap: 6px;
+  margin: 8px 0 0; padding: 7px 9px;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--surface); color: var(--muted); font-size: 11px; line-height: 1.4;
+}
+.settings-modal .backup-status:empty { display: none; }
+.settings-modal .backup-status .icon { width: 13px; height: 13px; margin-top: 1px; flex: none; }
+.settings-modal .backup-status.is-ok { border-color: transparent; background: var(--success-bg); color: var(--success); }
+.settings-modal .backup-status.is-error { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger); }
+.settings-modal .backup-status.is-busy { border-color: var(--border); background: var(--surface-hover); color: var(--muted); }
+.settings-modal .backup-card.is-busy .backup-drop { pointer-events: none; opacity: .55; }
+
+/* ============================================================
+   Seletor de tema de cor (miniaturas)
+   ============================================================ */
+.settings-modal .color-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.settings-modal .color-card {
+  display: grid; justify-items: center; gap: 5px; padding: 8px 5px;
+  border: 1px solid var(--border-strong); border-radius: 9px;
+  font: inherit; text-align: center; color: var(--text);
+  background: var(--surface); cursor: pointer;
+  transition: border-color .14s ease, box-shadow .14s ease, transform .14s ease;
+}
+.settings-modal .color-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.settings-modal .color-card.is-active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.settings-modal .color-swatch {
+  position: relative; width: 100%; height: 30px;
+  display: flex; align-items: flex-end; gap: 3px; padding: 5px;
+  border-radius: 6px; overflow: hidden;
+  background: var(--sw-bg); border: 1px solid var(--border);
+}
+.settings-modal .color-swatch i { display: block; height: 100%; width: 9px; border-radius: 3px; background: var(--sw-soft); }
+.settings-modal .color-swatch i:last-child { width: 80%; }
+.settings-modal .color-swatch i:first-child { width: 38%; background: var(--sw-color); }
+:root[data-theme="dark"] .settings-modal .color-swatch { background: var(--sw-dark-bg); }
+:root[data-theme="dark"] .settings-modal .color-swatch i { background: var(--sw-dark-soft); }
+.settings-modal .color-card.is-active .color-swatch::after {
+  content: "✓"; position: absolute; top: 4px; right: 4px;
+  width: 14px; height: 14px; display: grid; place-items: center;
+  border-radius: 50%; color: var(--sw-on, var(--on-accent, #fff)); background: var(--sw-color);
+  font-size: 10px; font-weight: 800; line-height: 1;
+}
+.settings-modal .color-card-copy { display: grid; gap: 1px; }
+.settings-modal .color-card-copy strong { font-size: 11.5px; }
+.settings-modal .color-card-copy small { color: var(--muted); font-size: 10px; }
+.settings-modal .color-card-wrap { position: relative; }
+.settings-modal .color-card-wrap .color-card { width: 100%; }
+.settings-modal .color-actions { position: absolute; top: 4px; right: 4px; display: flex; gap: 3px; z-index: 1; opacity: .75; }
+.settings-modal .color-card-wrap:hover .color-actions { opacity: 1; }
+.settings-modal .color-actions button {
+  width: 17px; height: 17px; display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: 50%;
+  color: var(--muted); background: var(--surface);
+  font-size: 12px; line-height: 1; cursor: pointer; padding: 0;
+}
+.settings-modal .color-actions .icon { width: 11px; height: 11px; }
+.settings-modal .color-actions .color-edit:hover { color: var(--accent); border-color: var(--accent); }
+.settings-modal .color-actions .color-remove:hover { color: var(--danger); border-color: var(--danger); }
+.settings-modal .color-add-btn {
+  grid-column: 1 / -1; width: 100%; min-height: 31px; margin-top: 2px;
+  border: 1px dashed var(--border-strong); border-radius: 8px;
+  color: var(--accent); background: transparent;
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.settings-modal .color-add-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.settings-modal .color-form {
+  grid-column: 1 / -1; display: grid; gap: 7px;
+  padding: 9px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-hover);
+}
+.settings-modal .color-form label { display: grid; gap: 3px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.settings-modal .color-form-row { display: flex; align-items: center; gap: 7px; }
+.settings-modal .color-form-row input[type="text"] {
+  flex: 1; min-width: 0; height: 30px; padding: 0 8px;
+  border: 1px solid var(--border-strong); border-radius: 6px;
+  background: var(--input-bg); color: var(--text); font: inherit; font-size: 12px;
+}
+.settings-modal .color-form-row input[type="color"] {
+  width: 38px; height: 30px; padding: 2px; flex: none;
+  border: 1px solid var(--border-strong); border-radius: 6px; background: var(--input-bg); cursor: pointer;
+}
+.settings-modal .color-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.settings-modal .color-picks label { display: grid; gap: 3px; }
+.settings-modal .color-picks input[type="color"] {
+  width: 100%; height: 28px; padding: 2px;
+  border: 1px solid var(--border-strong); border-radius: 6px;
+  background: var(--input-bg); cursor: pointer;
+}
+.settings-modal .color-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+.settings-modal .color-preset {
+  width: 20px; height: 20px; padding: 0;
+  border: 2px solid var(--surface); border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer;
+}
+.settings-modal .color-preset:hover { transform: scale(1.15); box-shadow: 0 0 0 2px var(--accent); }
+.settings-modal .color-warning {
+  display: flex; align-items: flex-start; gap: 6px;
+  margin: 2px 0; padding: 7px 8px;
+  border: 1px solid var(--danger-border); border-radius: 7px;
+  color: var(--danger); background: var(--danger-bg);
+  font-size: 11px; line-height: 1.4;
+}
+.settings-modal .color-warning .icon { width: 13px; height: 13px; margin-top: 1px; }
+.settings-modal .color-warning ul { margin: 0; padding-left: 14px; }
+.settings-modal .color-warning[hidden] { display: none; }
+
+/* ============================================================
+   OPÇÃO 1 — App desktop (shell .ds-*)
+   ============================================================ */
+.settings-modal .ds-side {
+  width: 168px; flex: none; display: flex; flex-direction: column;
+  padding: 14px 10px; background: var(--accent-soft); border-right: 1px solid var(--border);
+}
+.settings-modal .ds-brand { display: flex; align-items: center; gap: 7px; padding: 2px 4px 12px; }
+.settings-modal .ds-logo {
+  width: 26px; height: 26px; flex: none; display: grid; place-items: center;
+  border-radius: 8px; color: var(--on-accent, #fff); background: var(--accent); font-weight: 800; font-size: 13px;
+}
+.settings-modal .ds-brand strong { display: block; font-size: 11.5px; line-height: 1.1; }
+.settings-modal .ds-brand small { display: block; color: var(--muted); font-size: 9.5px; margin-top: 2px; }
+.settings-modal .ds-nav { display: grid; gap: 12px; flex: 1; align-content: start; }
+.settings-modal .ds-nav-title { display: block; padding: 0 8px 5px; color: var(--soft-text); font-size: 9px; font-weight: 800; letter-spacing: .9px; }
+.settings-modal .ds-nav-item {
+  width: 100%; min-height: 30px; display: flex; align-items: center; gap: 7px;
+  padding: 0 8px; margin-bottom: 2px; border: 0; border-radius: 7px;
+  font: inherit; font-size: 11.5px; font-weight: 600; text-align: left;
+  color: var(--muted); background: transparent; cursor: pointer;
+}
+.settings-modal .ds-nav-item .icon { width: 14px; height: 14px; }
+.settings-modal .ds-nav-item:hover { color: var(--text); background: var(--surface); }
+.settings-modal .ds-nav-item.is-active { color: var(--on-accent, #fff); background: var(--accent); }
+/* Ícone do item ativo usa a mesma cor sólida do texto ao lado */
+.settings-modal .ds-nav-item.is-active > svg { color: var(--on-accent, #fff); stroke: var(--on-accent, #fff); }
+.settings-modal .ds-count {
+  margin-left: auto; min-width: 15px; height: 15px; display: grid; place-items: center;
+  border-radius: 999px; font-size: 9px; color: var(--accent); background: var(--surface);
+}
+.settings-modal .ds-dot { margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+.settings-modal .ds-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.settings-modal .ds-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 13px 10px; border-bottom: 1px solid var(--border);
+}
+.settings-modal .ds-crumb { display: block; color: var(--muted); font-size: 10px; margin-bottom: 3px; }
+.settings-modal .ds-crumb b { color: var(--accent); font-weight: 700; }
+.settings-modal .ds-head h3 { margin: 0; font-size: 15px; letter-spacing: -.2px; }
+.settings-modal .ds-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 11px 12px; background: var(--app-bg); }
+.settings-modal .ds-panel { display: none; }
+.settings-modal .ds-panel.is-active { display: block; animation: fade .18s ease; }
+.settings-modal .ds-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 12px; border-top: 1px solid var(--border);
+}
+.settings-modal .ds-foot .cfg-help { margin: 0; }
+
+/* ============================================================
+   Ajustes de escala para o modal ampliado
+   ============================================================ */
+.settings-modal .ds-brand strong { font-size: 12.5px; }
+.settings-modal .ds-brand small { font-size: 10.5px; }
+.settings-modal .ds-nav-title { font-size: 10px; }
+.settings-modal .ds-nav-item { min-height: 34px; font-size: 12.5px; }
+.settings-modal .ds-nav-item .icon { width: 15px; height: 15px; }
+.settings-modal .ds-crumb { font-size: 11px; }
+.settings-modal .ds-head h3 { font-size: 17px; }
+.settings-modal .ds-scroll { padding: 14px 15px; }
+.settings-modal .ds-head { padding: 14px 16px 12px; }
+.settings-modal .ds-foot { padding: 11px 15px; }
+.settings-modal .cfg-card { padding: 13px 14px; }
+.settings-modal .cfg-card h4 { font-size: 14px; }
+.settings-modal .cfg-card-head p { font-size: 12.5px; }
+.settings-modal .cfg-label { font-size: 13px; }
+.settings-modal .cfg-help { font-size: 12px; }
+.settings-modal .cfg-value { font-size: 12.5px; }
+.settings-modal .cfg-note { font-size: 12.5px; }
+.settings-modal .cfg-code { font-size: 12px; }
+.settings-modal .cfg-badge { font-size: 11.5px; }
+.settings-modal .cfg-status-btn { font-size: 11.5px; padding: 4px 11px; }
+.settings-modal .cfg-input { width: 72px; height: 32px; font-size: 13px; }
+.settings-modal .mini-btn { min-height: 28px; padding: 0 10px; font-size: 11.5px; }
+.settings-modal .cfg-segment button { min-height: 30px; font-size: 12.5px; }
+.settings-modal .cfg-add { font-size: 13px; min-height: 34px; }
+.settings-modal .btn { font-size: 13px; min-height: 34px; }
+
+/* ============================================================
+   Integrações / ERP (escopado para não conflitar com erp-styles.css)
+   ============================================================ */
+.settings-modal .erp-field { display: grid; gap: 4px; margin-bottom: 9px; }
+.settings-modal .erp-field > span { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.settings-modal .erp-input, .settings-modal .erp-select {
+  width: 100%; height: 32px; padding: 0 9px;
+  border: 1px solid var(--border-strong); border-radius: 7px;
+  background: var(--input-bg); color: var(--text);
+  font: inherit; font-size: 12px;
+}
+.settings-modal .erp-input:focus, .settings-modal .erp-select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.settings-modal .erp-hint { margin: -3px 0 9px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.settings-modal .erp-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 9px 0; }
+.settings-modal .erp-result { color: var(--muted); font-size: 11px; }
+.settings-modal .erp-result.is-ok { color: var(--success); }
+.settings-modal .erp-result.is-error { color: var(--danger); }
+.settings-modal .erp-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 7px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 700; white-space: nowrap;
+  color: var(--muted); background: var(--surface-hover); border: 1px solid var(--border);
+}
+.settings-modal .erp-badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.settings-modal .erp-badge.synced { color: var(--success); background: var(--success-bg); border-color: transparent; }
+.settings-modal .erp-badge.pend { color: #a8761f; background: #fff6e3; border-color: transparent; }
+.settings-modal .erp-badge.err { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
+.settings-modal .erp-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.settings-modal .erp-table th { text-align: left; color: var(--muted); font-weight: 700; padding: 4px 5px; border-bottom: 1px solid var(--border); }
+.settings-modal .erp-table td { padding: 6px 5px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.settings-modal .erp-table td:last-child { text-align: right; }
+.settings-modal .erp-order-tools { justify-content: space-between; margin-top: 4px; }
+.settings-modal .erp-order-tools .erp-log-search { flex: 0 1 190px; }
+.settings-modal .erp-orders-wrap {
+  max-height: 340px; overflow: auto;
+  border: 1px solid var(--border-card); border-radius: 8px;
+}
+.settings-modal .erp-orders-wrap .erp-table { min-width: 620px; }
+.settings-modal .erp-orders-wrap thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.settings-modal .erp-orders-wrap tr[hidden] { display: none; }
+.settings-modal .erp-status-big { margin: 0 0 3px; font-size: 13px; font-weight: 700; }
+.settings-modal .erp-muted { color: var(--muted); font-size: 11px; }
+.settings-modal .erp-log { display: grid; gap: 5px; }
+.settings-modal .erp-log-item { display: flex; align-items: center; gap: 7px; font-size: 11px; }
+.settings-modal .erp-log-item time { color: var(--muted); flex: none; }
+.settings-modal .erp-log-item span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-modal .erp-log-tools { display: flex; align-items: center; gap: 6px; margin-bottom: 9px; flex-wrap: wrap; }
+.settings-modal .erp-log-search {
+  display: flex; align-items: center; gap: 6px; flex: 1; min-width: 120px;
+  height: 30px; padding: 0 8px;
+  border: 1px solid var(--border-strong); border-radius: 7px;
+  color: var(--muted); background: var(--input-bg);
+}
+.settings-modal .erp-log-search .icon { width: 13px; height: 13px; }
+.settings-modal .erp-log-search input { width: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 11.5px; color: var(--text); }
+.settings-modal .erp-log-filter { display: flex; gap: 3px; }
+.settings-modal .erp-log-filter button {
+  min-height: 27px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 6px;
+  font: inherit; font-size: 10.5px; font-weight: 700; color: var(--muted); background: var(--surface); cursor: pointer;
+}
+.settings-modal .erp-log-filter button:hover { color: var(--accent); border-color: var(--accent); }
+.settings-modal .erp-log-filter button.is-active { color: var(--on-accent, #fff); border-color: var(--accent); background: var(--accent); }
+.settings-modal .erp-log-entry { border: 1px solid var(--border-card); border-radius: 8px; overflow: hidden; }
+.settings-modal .erp-log-entry[hidden] { display: none; }
+.settings-modal .erp-log-row {
+  display: flex; align-items: center; gap: 7px; width: 100%;
+  min-height: 31px; padding: 6px 8px;
+  border: 0; font: inherit; text-align: left; color: var(--text);
+  background: var(--surface); cursor: pointer;
+}
+.settings-modal .erp-log-row:hover { background: var(--surface-hover); }
+.settings-modal .erp-log-msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.settings-modal .erp-log-row .erp-chevron { width: 12px; height: 12px; flex: none; color: var(--muted); transition: transform .18s ease; }
+.settings-modal .erp-log-row[aria-expanded="true"] .erp-chevron { transform: rotate(180deg); }
+.settings-modal .erp-log-detail {
+  display: grid; gap: 6px; padding: 9px 10px;
+  border-top: 1px solid var(--border); background: var(--app-bg);
+  font-size: 11px; animation: fade .18s ease;
+}
+.settings-modal .erp-log-detail-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.settings-modal .erp-log-detail-row > span:first-child { color: var(--muted); font-weight: 700; }
+.settings-modal .erp-log-detail-msg {
+  margin: 0; padding: 7px 8px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); line-height: 1.45; color: var(--text);
+}
+.settings-modal .erp-detail-tabs {
+  display: flex; gap: 3px; margin-top: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-modal .erp-detail-tabs button {
+  min-height: 27px; padding: 0 10px;
+  border: 0; border-bottom: 2px solid transparent;
+  font: inherit; font-size: 11px; font-weight: 700;
+  color: var(--muted); background: transparent; cursor: pointer;
+}
+.settings-modal .erp-detail-tabs button:hover { color: var(--text); }
+.settings-modal .erp-detail-tabs button.is-active { color: var(--accent); border-bottom-color: var(--accent); }
+.settings-modal .erp-detail-panel { display: grid; gap: 6px; }
+.settings-modal .erp-exchange-line {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); font-size: 11px; overflow-wrap: anywhere;
+}
+.settings-modal .erp-method {
+  padding: 2px 6px; border-radius: 5px;
+  color: var(--on-accent, #fff); background: var(--accent);
+  font-size: 10px; font-weight: 800;
+}
+.settings-modal .erp-empty { margin: 8px 0 0; text-align: center; color: var(--muted); font-size: 11px; }
+.settings-modal .erp-acc { display: grid; gap: 0; margin-bottom: 6px; border: 1px solid var(--border-card); border-radius: 8px; overflow: hidden; }
+.settings-modal .erp-acc-head {
+  display: flex; align-items: center; gap: 7px; width: 100%;
+  min-height: 32px; padding: 6px 9px;
+  border: 0; font: inherit; text-align: left; color: var(--text);
+  background: var(--surface); cursor: pointer;
+}
+.settings-modal .erp-acc-head:hover { background: var(--surface-hover); }
+.settings-modal .erp-acc-title { flex: 1; min-width: 0; font-size: 11.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-modal .erp-acc .erp-chevron { width: 13px; height: 13px; flex: none; color: var(--muted); transition: transform .18s ease; }
+.settings-modal .erp-acc-head[aria-expanded="true"] .erp-chevron { transform: rotate(180deg); }
+.settings-modal .erp-acc-body {
+  display: flex; flex-direction: column; gap: 9px;
+  padding: 12px; border-top: 1px solid var(--border);
+  background: var(--app-bg); animation: fade .18s ease;
+}
+.settings-modal .erp-acc-body[hidden] { display: none; }
+.settings-modal .erp-acc-body .erp-field { margin-bottom: 0; }
+.settings-modal .erp-acc-body .erp-row { margin: 2px 0; }
+.settings-modal .erp-acc-body .erp-hint {
+  margin: 4px 0 0; padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text); font-weight: 700;
+}
+.settings-modal .erp-acc-body .erp-hint:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.settings-modal .erp-acc-body .cfg-add { margin-top: 0; }
+.settings-modal .erp-acc-body .erp-preview { margin-top: 0; }
+.settings-modal .erp-acc-body .erp-muted { margin: 0; }
+.settings-modal .erp-acc-body .cfg-list, .settings-modal .erp-acc-body .erp-kv { gap: 8px; }
+.settings-modal .erp-kv { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; }
+.settings-modal .erp-kv input, .settings-modal .erp-kv select { flex: 1; min-width: 0; width: auto; }
+.settings-modal .erp-kv .mini-btn { padding: 0 7px; }
+.settings-modal .erp-acc-body .erp-row .erp-field { flex: 1; min-width: 0; }
+.settings-modal .erp-preview {
+  margin: 9px 0 0; padding: 8px 9px; max-height: 120px; overflow: auto;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--input-bg); color: var(--muted);
+  font-family: Consolas, "SF Mono", monospace; font-size: 10.5px; line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* ============================================================
+   Editor (subdialog) e toast
+   ============================================================ */
+.settings-modal .editor-overlay {
+  position: absolute; inset: 0; z-index: 20;
+  display: grid; place-items: center; padding: 14px;
+  background: rgb(10 20 16 / 55%); animation: fade .16s ease;
+}
+.settings-modal .editor-card {
+  width: 100%; max-height: 100%; overflow: auto;
+  display: flex; flex-direction: column;
+  border: 1px solid var(--border); border-radius: 11px;
+  background: var(--surface); box-shadow: 0 16px 36px rgb(0 0 0 / 28%);
+}
+.settings-modal .editor-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 13px; border-bottom: 1px solid var(--border);
+}
+.settings-modal .editor-head h4 { margin: 0; font-size: 14px; }
+.settings-modal .editor-body { display: grid; gap: 9px; padding: 12px 13px; overflow-y: auto; }
+.settings-modal .editor-foot {
+  display: flex; justify-content: flex-end; gap: 7px;
+  padding: 10px 13px; border-top: 1px solid var(--border);
+}
+.settings-modal .field { display: grid; gap: 4px; }
+.settings-modal .field > span { font-size: 11px; font-weight: 700; color: var(--muted); }
+.settings-modal .form-input, .settings-modal .form-select, .settings-modal .form-textarea {
+  width: 100%; border: 1px solid var(--border-strong); border-radius: 7px;
+  background: var(--input-bg); color: var(--text);
+  font: inherit; font-size: 12px; padding: 7px 9px;
+}
+.settings-modal .form-input:focus, .settings-modal .form-select:focus, .settings-modal .form-textarea:focus {
+  outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent);
+}
+.settings-modal .form-textarea { min-height: 62px; resize: vertical; line-height: 1.45; }
+.settings-modal .form-select { height: 32px; }
+.settings-modal .form-hint { color: var(--soft-text); font-size: 10.5px; }
+
+/* Formulário de mensagem rápida reaproveitado dentro do editor */
+.settings-modal .quick-editor-card { width: min(100%, 480px); }
+.settings-modal .quick-editor-body { gap: 10px; }
+.settings-modal .quick-editor-body .pin-form { gap: 9px; text-align: left; }
+.settings-modal .quick-editor-body .provider-field { gap: 4px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.settings-modal .quick-editor-body .name-input,
+.settings-modal .quick-editor-body .file-input {
+  height: 32px; padding: 0 9px; border-radius: 7px; font-size: 12px;
+}
+.settings-modal .quick-editor-body .provider-models { min-height: 62px; padding: 7px 9px; }
+.settings-modal .quick-editor-body .quick-message-name-category-group { gap: 8px; }
+.settings-modal .quick-editor-body .quick-message-file-info { font-size: 11px; }
+.settings-modal .quick-editor-body .form-message { font-size: 11px; }
+.settings-modal .quick-editor-actions { justify-content: flex-end; gap: 7px; }
+.settings-modal .quick-editor-actions .button {
+  min-height: 32px; height: 32px; padding: 0 12px;
+  border: 1px solid var(--border-strong); border-radius: 7px;
+  font-size: 12.5px; color: var(--text); background: var(--surface);
+}
+.settings-modal .quick-editor-actions .button.subtle:hover { background: var(--surface-hover); }
+.settings-modal .quick-editor-actions .button.primary {
+  border-color: var(--accent); color: var(--on-accent, #fff); background: var(--accent);
+}
+.settings-modal .quick-editor-actions .button.primary:hover { background: var(--accent-hover); }
+.settings-modal .mock-toast {
+  position: absolute; z-index: 30; left: 50%; bottom: 12px;
+  transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  max-width: calc(100% - 24px); padding: 8px 12px;
+  border-radius: 8px; color: #fff; background: #17211e;
+  font-size: 11.5px; font-weight: 600; text-align: center;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 25%);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.settings-modal .mock-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.settings-modal .mock-toast.is-error { background: var(--danger); color: var(--on-danger, #fff); }
+
+/* ============================================================
+   Animações
+   ============================================================ */
+@keyframes fade {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ============================================================
+   Media queries (adaptação das regras do protótipo ao modal)
+   ============================================================ */
+@media (max-width: 760px) {
+  .settings-modal { width: 100%; height: min(90vh, 750px); }
+  .settings-modal .ds-side { width: 140px; }
+  .settings-modal .ds-scroll { padding: 12px; }
+}

@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "erpName": "ERP",
+  "notes": "Mapa padrão para conexão com um ERP real. Ajuste endpoints e campos conforme a API do ERP; veja ADAPTADOR.md.",
+  "auth": {
+    "mode": "bearer",
+    "header": "Authorization",
+    "prefix": "Bearer ",
+    "idempotencyHeader": "Idempotency-Key"
+  },
+  "endpoints": {
+    "test": { "method": "GET", "path": "/health" },
+    "products": {
+      "method": "GET",
+      "path": "/products",
+      "updatedAfterParam": "updated_after",
+      "limitParam": "limit",
+      "limit": 500
+    },
+    "product": { "method": "GET", "path": "/products/{id}" },
+    "productImage": { "method": "GET", "path": "/products/{id}/image", "responseType": "binary" },
+    "categories": {
+      "method": "GET",
+      "path": "/categories",
+      "limitParam": "limit",
+      "limit": 500
+    },
+    "customers": { "method": "GET", "path": "/customers", "searchParam": "q", "limitParam": "limit", "limit": 50 },
+    "orders": {
+      "method": "POST",
+      "path": "/orders",
+      "idempotency": true
+    },
+    "orderByKey": { "method": "GET", "path": "/orders", "searchParam": "external_key" },
+    "order": { "method": "GET", "path": "/orders/{id}" },
+    "orderStatuses": { "method": "GET", "path": "/orders", "updatedAfterParam": "updated_after", "limitParam": "limit", "limit": 500 },
+    "orderCancel": { "method": "POST", "path": "/orders/{id}/cancel" }
+  },
+  "fields": {
+    "products": {
+      "list": "items",
+      "id": "id",
+      "sku": "sku",
+      "name": "name",
+      "description": "description",
+      "price": "price",
+      "stock": "stock",
+      "imageUrl": "image_url",
+      "variations": "variations",
+      "updatedAt": "updated_at",
+      "status": "status",
+      "tag": "tag",
+      "categoryId": "categoria_id"
+    },
+    "categories": {
+      "list": "items",
+      "id": "id",
+      "name": "nome",
+      "description": "descricao",
+      "parentId": "pai_id",
+      "parentName": "pai_nome",
+      "tipo": "tipo",
+      "nivel": "nivel",
+      "empresaId": "empresa_id",
+      "relacaoWooCommerce": "relacao_woocommerce",
+      "relacaoLojaVirtual": "relacao_loja_virtual"
+    },
+    "customers": {
+      "list": "items",
+      "id": "id",
+      "name": "name",
+      "phone": "phone",
+      "document": "document"
+    },
+    "orders": {
+      "list": "items",
+      "id": "id",
+      "externalKey": "external_key",
+      "status": "status",
+      "updatedAt": "updated_at",
+      "error": "error",
+      "customerId": "customer_id"
+    },
+    "orderPayload": {
+      "fulfillment": "fulfillment",
+      "delivery": "delivery",
+      "cardMessage": "card_message",
+      "deliveryFields": {
+        "street": "street",
+        "number": "number",
+        "neighborhood": "neighborhood",
+        "complement": "complement",
+        "recipientName": "recipient_name",
+        "anonymous": "anonymous"
+      }
+    }
+  },
+  "statusMap": {
+    "rascunho": "Rascunho",
+    "pendente": "Pendente",
+    "confirmado": "Confirmado",
+    "enviado": "Enviado",
+    "faturado": "Faturado",
+    "em_transito": "Em trânsito",
+    "entregue": "Entregue",
+    "cancelado": "Cancelado"
+  }
+}

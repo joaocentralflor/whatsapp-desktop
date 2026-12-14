@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <!-- O hash em style-src é o CSS interno que o Electron injeta no shadow DOM do <webview>
+         (`:host { display: flex; }`). Sem ele o CSP bloqueia esse estilo e polui o console. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'sha256-XNfYdUW7S7AWSxlvq47SGsGIxvvzKwvUGdsFQQ/zXf4='; script-src 'self'; img-src 'self' data:; frame-src https://web.whatsapp.com; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Desktop</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="erp-styles.css">
+    <link rel="stylesheet" href="settings-modal.css">
+    <script defer src="whatsapp-format.js"></script>
+    <script defer src="theme.js"></script>
+    <script defer src="renderer.js"></script>
+    <script defer src="erp-panel.js"></script>
+    <script defer src="settings-modal.js"></script>
+  </head>
+  <body>
+    <main id="app" class="shell" aria-live="polite">
+      <div id="loading-screen" class="loading">Carregando…</div>
+    </main>
+  </body>
+</html>

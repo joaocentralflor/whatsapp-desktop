@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configurações — protótipo completo (3 opções)</title>
+<style>
+/* ============================================================
+   Design tokens (mesmos do app em src/styles.css)
+   ============================================================ */
+:root {
+  color-scheme: light;
+  --app-bg: #f5f7f6;
+  --text: #17211e;
+  --muted: #66716d;
+  --soft-text: #7a8580;
+  --surface: #fff;
+  --surface-hover: #f1f5f3;
+  --border: #e4e9e6;
+  --border-strong: #d8e0dc;
+  --border-card: #e2e8e4;
+  --input-bg: #fff;
+  --danger: #a63e35;
+  --on-danger: #fff;
+  --danger-bg: #fff4f2;
+  --danger-border: #f0d7d4;
+  --success: #128c7e;
+  --success-bg: #e8f5f1;
+  --accent: #128c7e;
+  --accent-hover: #0f7669;
+  --accent-soft: #e8f5f1;
+  --on-accent: #fff;
+  --dialog-backdrop: rgb(20 31 27 / 42%);
+  --panel-shadow: 0 12px 35px rgb(26 51 41 / 12%);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #111816;
+  --text: #e6eeea;
+  --muted: #a3b0aa;
+  --soft-text: #87958e;
+  --surface: #1b2420;
+  --surface-hover: #26332d;
+  --border: #303d36;
+  --border-strong: #46564d;
+  --border-card: #334139;
+  --input-bg: #151d19;
+  --danger: #ff9a8d;
+  --on-danger: #10201b;
+  --danger-bg: #38221f;
+  --danger-border: #59332e;
+  --success: #64cdbb;
+  --success-bg: #203b34;
+  --accent: #64cdbb;
+  --accent-hover: #7ad9c9;
+  --accent-soft: #203b34;
+  --on-accent: #10201b;
+  --dialog-backdrop: rgb(0 0 0 / 58%);
+  --panel-shadow: 0 12px 35px rgb(0 0 0 / 35%);
+}
+
+/* Temas de cor (independentes do modo claro/escuro) */
+:root[data-color="black"] {
+  --accent: #2d3430; --accent-hover: #1c211e; --accent-soft: #e9ecea;
+  --app-bg: #f4f5f4; --surface: #fff; --surface-hover: #eceeec;
+  --border: #dfe3e0; --border-strong: #ced4cf; --border-card: #e2e6e3;
+}
+:root[data-color="blue"] {
+  --accent: #2563eb; --accent-hover: #1d4ed8; --accent-soft: #e8efff;
+  --app-bg: #f3f7ff; --surface: #fff; --surface-hover: #eaf1ff;
+  --border: #d9e5fb; --border-strong: #c3d6f8; --border-card: #e4ecfb;
+}
+:root[data-color="purple"] {
+  --accent: #7c3aed; --accent-hover: #6d28d9; --accent-soft: #f1eaff;
+  --app-bg: #f8f5ff; --surface: #fff; --surface-hover: #f0eaff;
+  --border: #e3d9fb; --border-strong: #d1c0f7; --border-card: #ebe4fa;
+}
+:root[data-color="orange"] {
+  --accent: #ea580c; --accent-hover: #c2410c; --accent-soft: #fff0e6;
+  --app-bg: #fff8f3; --surface: #fff; --surface-hover: #fff0e6;
+  --border: #f5e0d0; --border-strong: #eccbb2; --border-card: #f7e9dd;
+}
+:root[data-theme="dark"][data-color="black"] {
+  --accent: #e6eae7; --accent-hover: #fff; --accent-soft: #252c28;
+  --app-bg: #080a09; --surface: #101312; --surface-hover: #1b201d;
+  --border: #2a302c; --border-strong: #3b433e; --border-card: #242a26;
+}
+:root[data-theme="dark"][data-color="blue"] {
+  --accent: #7ea6ff; --accent-hover: #9bb8ff; --accent-soft: #1d2a41;
+  --app-bg: #0b1220; --surface: #121b2b; --surface-hover: #1a2940;
+  --border: #28374d; --border-strong: #3a4d68; --border-card: #202e42;
+}
+:root[data-theme="dark"][data-color="purple"] {
+  --accent: #b79cff; --accent-hover: #cdbaff; --accent-soft: #2a2340;
+  --app-bg: #110d1e; --surface: #1a1529; --surface-hover: #251e3b;
+  --border: #322a4a; --border-strong: #473a68; --border-card: #28203c;
+}
+:root[data-theme="dark"][data-color="orange"] {
+  --accent: #ffab73; --accent-hover: #ffc191; --accent-soft: #3a271c;
+  --app-bg: #1c1109; --surface: #26180e; --surface-hover: #372315;
+  --border: #4a3323; --border-strong: #65472f; --border-card: #322116;
+}
+:root[data-color]:not([data-color="default"]) {
+  --success: var(--accent);
+  --success-bg: var(--accent-soft);
+  --input-bg: var(--surface);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100vh;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: var(--text); background: var(--app-bg);
+  -webkit-font-smoothing: antialiased;
+}
+.icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon {
+  width: 16px; height: 16px; flex: none;
+  fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ============================================================
+   Cabeçalho / grade da prévia
+   ============================================================ */
+.page-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 20px; flex-wrap: wrap;
+  padding: 26px 32px 20px;
+  border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.page-head h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.4px; }
+.page-head p { margin: 0; color: var(--muted); font-size: 13px; max-width: 660px; line-height: 1.5; }
+.page-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.theme-switch {
+  display: flex; align-items: center; gap: 4px;
+  padding: 4px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--app-bg);
+}
+.theme-switch button {
+  border: 0; border-radius: 7px; padding: 7px 12px;
+  font: inherit; font-size: 12px; font-weight: 600;
+  color: var(--muted); background: transparent; cursor: pointer;
+}
+.theme-switch button.is-active { color: var(--on-accent, #fff); background: var(--accent); }
+.reset-btn {
+  min-height: 34px; padding: 0 12px;
+  border: 1px solid var(--border-strong); border-radius: 9px;
+  font: inherit; font-size: 12px; font-weight: 600;
+  color: var(--text); background: var(--surface); cursor: pointer;
+}
+.reset-btn:hover { background: var(--surface-hover); }
+
+.showcase {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  width: 100%; margin: 0; padding: 0;
+  align-items: start;
+}
+.showcase-item { min-width: 0; }
+.stage {
+  display: flex; align-items: center; justify-content: center;
+  width: 100vw; height: 100vh; min-height: 100vh;
+  margin-left: calc(50% - 50vw);
+  padding: 24px;
+  border: 0; border-radius: 0;
+  background: radial-gradient(900px 300px at 50% -10%, var(--accent-soft), transparent 70%), var(--dialog-backdrop);
+  overflow: hidden;
+}
+
+/* ============================================================
+   Modal — base comum
+   ============================================================ */
+.mock {
+  position: relative;
+  width: 100%; max-width: 950px; height: 650px;
+  display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; box-shadow: 0 20px 50px rgb(0 0 0 / 22%);
+  overflow: hidden; font-size: 13px;
+}
+.icon-btn {
+  width: 28px; height: 28px; flex: none; display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: 7px;
+  color: var(--muted); background: var(--surface); cursor: pointer;
+}
+.icon-btn:hover { color: var(--text); background: var(--surface-hover); }
+.btn {
+  min-height: 32px; padding: 0 12px;
+  border: 1px solid var(--border-strong); border-radius: 7px;
+  font: inherit; font-size: 11.5px; font-weight: 600;
+  color: var(--text); background: var(--surface); cursor: pointer;
+}
+.btn:hover { background: var(--surface-hover); }
+.btn--primary { border-color: var(--accent); color: var(--on-accent, #fff); background: var(--accent); }
+.btn--primary:hover { background: var(--accent-hover); }
+
+/* ============================================================
+   Conteúdo das seções
+   ============================================================ */
+.cfg-list { display: grid; gap: 8px; }
+.cfg-card {
+  padding: 11px 12px; border: 1px solid var(--border-card);
+  border-radius: 10px; background: var(--surface);
+}
+.cfg-card + .cfg-card { margin-top: 10px; }
+.cfg-list .cfg-card + .cfg-card { margin-top: 0; }
+.cfg-card-head { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+.cfg-card-icon {
+  width: 28px; height: 28px; flex: none; display: grid; place-items: center;
+  border-radius: 8px; color: var(--accent); background: var(--accent-soft);
+}
+.cfg-card-icon .icon { width: 15px; height: 15px; }
+.cfg-card h4 { margin: 0; font-size: 12px; letter-spacing: -.1px; }
+.cfg-card-head > div { min-width: 0; flex: 1; }
+.cfg-card-head p { margin: 2px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.35; }
+.cfg-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 0; border-top: 1px solid var(--border);
+}
+.cfg-row:first-of-type { border-top: 0; }
+.cfg-label { font-size: 11px; font-weight: 600; }
+.cfg-value { color: var(--muted); font-size: 10.5px; text-align: right; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfg-help { margin: 3px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+.cfg-control { display: flex; align-items: center; gap: 5px; flex: none; }
+.cfg-input {
+  width: 64px; height: 29px; padding: 0 8px;
+  border: 1px solid var(--border-strong); border-radius: 6px;
+  background: var(--input-bg); color: var(--text); font: inherit; font-size: 11px;
+}
+.cfg-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.cfg-suffix { color: var(--muted); font-size: 10px; }
+.cfg-switch {
+  width: 32px; height: 18px; flex: none; position: relative;
+  padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--border-strong); transition: background .15s ease;
+}
+.cfg-switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%); transition: transform .15s ease;
+}
+.cfg-switch.is-on { background: var(--accent); }
+.cfg-switch.is-on::after { transform: translateX(14px); }
+.cfg-note {
+  display: flex; align-items: flex-start; gap: 7px;
+  padding: 8px 10px; margin-bottom: 9px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--accent-soft); color: var(--text); font-size: 10.5px; line-height: 1.4;
+}
+.cfg-note .icon { width: 14px; height: 14px; color: var(--accent); margin-top: 1px; }
+.cfg-note--muted { background: var(--surface-hover); }
+.cfg-note--muted .icon { color: var(--muted); }
+.cfg-badge {
+  flex: none; padding: 3px 7px; border-radius: 999px;
+  font-size: 9.5px; font-weight: 700;
+  color: var(--muted); background: var(--surface-hover); border: 1px solid var(--border);
+}
+.cfg-badge--accent { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.cfg-badge--success { color: var(--success); background: var(--success-bg); border-color: transparent; }
+.cfg-badge--danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
+.cfg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 9px; }
+.cfg-actions--tight { margin-top: 7px; }
+.mini-btn {
+  min-height: 25px; padding: 0 8px;
+  border: 1px solid var(--border-strong); border-radius: 6px;
+  font: inherit; font-size: 9.5px; font-weight: 600;
+  color: var(--muted); background: var(--surface); cursor: pointer;
+}
+.mini-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.mini-btn.is-active { color: var(--on-accent, #fff); border-color: var(--accent); background: var(--accent); }
+.mini-btn--danger:hover:not(:disabled) { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+.mini-btn:disabled { opacity: .45; cursor: not-allowed; }
+.cfg-status { color: var(--muted); font-size: 9.5px; }
+.cfg-status--ok { color: var(--success); }
+.cfg-status--error { color: var(--danger); }
+
+/* Seção de backup das mensagens rápidas (acordeão) */
+.backup-section-label {
+  display: flex; align-items: center; gap: 9px;
+  margin: 22px 0 9px;
+  color: var(--soft-text); font-size: 9px; font-weight: 800;
+  letter-spacing: 1.1px; text-transform: uppercase;
+}
+.backup-section-label::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.backup-card {
+  border-color: var(--border-strong); background: var(--surface-hover);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.backup-toggle {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  padding: 11px 12px; border: 0; border-radius: 9px;
+  font: inherit; text-align: left; color: var(--text);
+  background: transparent; cursor: pointer;
+}
+.backup-toggle:hover { background: var(--surface); }
+.backup-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.backup-toggle-icon {
+  width: 28px; height: 28px; flex: none; display: grid; place-items: center;
+  border-radius: 8px; color: var(--accent); background: var(--accent-soft);
+}
+.backup-toggle-icon .icon { width: 15px; height: 15px; }
+.backup-toggle-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.backup-toggle-copy strong { font-size: 11.5px; }
+.backup-toggle-copy small { color: var(--muted); font-size: 10px; }
+.backup-chevron { width: 15px; height: 15px; color: var(--muted); flex: none; transition: transform .18s ease; }
+.backup-toggle[aria-expanded="true"] .backup-chevron { transform: rotate(180deg); }
+.backup-panel { padding: 0 12px 12px; }
+.backup-panel[hidden] { display: none; }
+.backup-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.backup-btn {
+  display: flex; align-items: center; gap: 8px; text-align: left;
+  min-height: 44px; padding: 7px 10px;
+  border: 1px solid var(--border-strong); border-radius: 9px;
+  font: inherit; color: var(--text); background: var(--surface); cursor: pointer;
+  transition: border-color .14s ease, box-shadow .14s ease, transform .14s ease;
+}
+.backup-btn:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 4px 12px rgb(18 140 126 / 10%); transform: translateY(-1px); }
+.backup-btn:disabled { opacity: .55; cursor: wait; }
+.backup-btn .backup-btn-icon {
+  width: 28px; height: 28px; flex: none; display: grid; place-items: center;
+  border-radius: 7px; color: var(--accent); background: var(--accent-soft);
+}
+.backup-btn .backup-btn-icon .icon { width: 15px; height: 15px; }
+.backup-btn .backup-btn-copy { display: grid; gap: 1px; min-width: 0; }
+.backup-btn strong { font-size: 11px; font-weight: 700; }
+.backup-btn small { color: var(--muted); font-size: 9.5px; }
+.backup-btn--primary { border-color: var(--accent); }
+.backup-btn--primary .backup-btn-icon { color: var(--on-accent, #fff); background: var(--accent); }
+.backup-drop {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 8px; padding: 9px;
+  border: 1px dashed var(--border-strong); border-radius: 8px;
+  color: var(--muted); font-size: 10px; text-align: center; cursor: pointer;
+  transition: border-color .14s ease, background .14s ease;
+}
+.backup-drop:hover, .backup-drop.is-dragover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.backup-drop .icon { width: 14px; height: 14px; }
+.backup-status {
+  display: flex; align-items: flex-start; gap: 6px;
+  margin: 8px 0 0; padding: 7px 9px;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--surface); color: var(--muted); font-size: 10px; line-height: 1.4;
+}
+.backup-status:empty { display: none; }
+.backup-status .icon { width: 13px; height: 13px; margin-top: 1px; flex: none; }
+.backup-status.is-ok { border-color: transparent; background: var(--success-bg); color: var(--success); }
+.backup-status.is-error { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger); }
+.backup-status.is-busy { border-color: var(--border); background: var(--surface-hover); color: var(--muted); }
+.backup-card.is-busy .backup-drop { pointer-events: none; opacity: .55; }
+.cfg-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 10.5px; border: 1px dashed var(--border-strong); border-radius: 9px; }
+.cfg-add {
+  width: 100%; margin-top: 8px; min-height: 31px;
+  border: 1px dashed var(--border-strong); border-radius: 8px;
+  color: var(--accent); background: transparent;
+  font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.cfg-add:hover { background: var(--accent-soft); border-color: var(--accent); }
+.cfg-code {
+  margin: 7px 0; padding: 8px 9px; border: 1px solid var(--border);
+  border-radius: 7px; background: var(--input-bg); color: var(--muted);
+  font-family: Consolas, "SF Mono", monospace; font-size: 10px; line-height: 1.5;
+  max-height: 62px; overflow: auto; white-space: pre-wrap;
+}
+.cfg-code--inline { margin: 0; padding: 4px 7px; max-width: 155px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cfg-segment {
+  display: flex; gap: 3px; padding: 3px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--app-bg);
+}
+.cfg-segment button {
+  flex: 1; min-height: 27px; border: 0; border-radius: 6px;
+  font: inherit; font-size: 10.5px; font-weight: 600;
+  color: var(--muted); background: transparent; cursor: pointer;
+}
+.cfg-segment button.is-active { color: var(--text); background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
+
+/* Seletor de tema de cor (miniaturas) */
+.color-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.color-card {
+  display: grid; justify-items: center; gap: 5px; padding: 8px 5px;
+  border: 1px solid var(--border-strong); border-radius: 9px;
+  font: inherit; text-align: center; color: var(--text);
+  background: var(--surface); cursor: pointer;
+  transition: border-color .14s ease, box-shadow .14s ease, transform .14s ease;
+}
+.color-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.color-card.is-active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.color-swatch {
+  position: relative; width: 100%; height: 30px;
+  display: flex; align-items: flex-end; gap: 3px; padding: 5px;
+  border-radius: 6px; overflow: hidden;
+  background: var(--sw-bg); border: 1px solid var(--border);
+}
+.color-swatch i { display: block; height: 100%; width: 9px; border-radius: 3px; background: var(--sw-soft); }
+.color-swatch i:last-child { width: 80%; }
+.color-swatch i:first-child { width: 38%; background: var(--sw-color); }
+:root[data-theme="dark"] .color-swatch { background: var(--sw-dark-bg); }
+:root[data-theme="dark"] .color-swatch i { background: var(--sw-dark-soft); }
+.color-card.is-active .color-swatch::after {
+  content: "✓"; position: absolute; top: 4px; right: 4px;
+  width: 14px; height: 14px; display: grid; place-items: center;
+  border-radius: 50%; color: var(--sw-on, var(--on-accent, #fff)); background: var(--sw-color);
+  font-size: 9px; font-weight: 800; line-height: 1;
+}
+.color-card-copy { display: grid; gap: 1px; }
+.color-card-copy strong { font-size: 10.5px; }
+.color-card-copy small { color: var(--muted); font-size: 9px; }
+.color-card-wrap { position: relative; }
+.color-card-wrap .color-card { width: 100%; }
+.color-actions { position: absolute; top: 4px; right: 4px; display: flex; gap: 3px; z-index: 1; opacity: .75; }
+.color-card-wrap:hover .color-actions { opacity: 1; }
+.color-actions button {
+  width: 17px; height: 17px; display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: 50%;
+  color: var(--muted); background: var(--surface);
+  font-size: 11px; line-height: 1; cursor: pointer; padding: 0;
+}
+.color-actions .icon { width: 11px; height: 11px; }
+.color-actions .color-edit:hover { color: var(--accent); border-color: var(--accent); }
+.color-actions .color-remove:hover { color: var(--danger); border-color: var(--danger); }
+.color-add-btn {
+  grid-column: 1 / -1; width: 100%; min-height: 31px; margin-top: 2px;
+  border: 1px dashed var(--border-strong); border-radius: 8px;
+  color: var(--accent); background: transparent;
+  font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.color-add-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.color-form {
+  grid-column: 1 / -1; display: grid; gap: 7px;
+  padding: 9px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-hover);
+}
+.color-form label { display: grid; gap: 3px; font-size: 10px; font-weight: 700; color: var(--muted); }
+.color-form-row { display: flex; align-items: center; gap: 7px; }
+.color-form-row input[type="text"] {
+  flex: 1; min-width: 0; height: 30px; padding: 0 8px;
+  border: 1px solid var(--border-strong); border-radius: 6px;
+  background: var(--input-bg); color: var(--text); font: inherit; font-size: 11px;
+}
+.color-form-row input[type="color"] {
+  width: 38px; height: 30px; padding: 2px; flex: none;
+  border: 1px solid var(--border-strong); border-radius: 6px; background: var(--input-bg); cursor: pointer;
+}
+.color-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.color-picks label { display: grid; gap: 3px; }
+.color-picks input[type="color"] {
+  width: 100%; height: 28px; padding: 2px;
+  border: 1px solid var(--border-strong); border-radius: 6px;
+  background: var(--input-bg); cursor: pointer;
+}
+.color-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+.color-preset {
+  width: 20px; height: 20px; padding: 0;
+  border: 2px solid var(--surface); border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer;
+}
+.color-preset:hover { transform: scale(1.15); box-shadow: 0 0 0 2px var(--accent); }
+.cfg-history { display: grid; gap: 4px; }
+.cfg-history-item {
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; font-size: 10px;
+}
+.cfg-history-item .dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--success); }
+.cfg-history-item .dot.is-error { background: var(--danger); }
+.cfg-history-item time { color: var(--muted); flex: none; }
+.cfg-history-item span:last-child { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-scroll, .cfg-scroll { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.ds-scroll::-webkit-scrollbar, .cfg-scroll::-webkit-scrollbar { width: 6px; }
+.ds-scroll::-webkit-scrollbar-thumb, .cfg-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; }
+
+/* ============================================================
+   OPÇÃO 1 — App desktop
+   ============================================================ */
+.mock--desktop { flex-direction: row; }
+.ds-side {
+  width: 168px; flex: none; display: flex; flex-direction: column;
+  padding: 14px 10px; background: var(--accent-soft); border-right: 1px solid var(--border);
+}
+.ds-brand { display: flex; align-items: center; gap: 7px; padding: 2px 4px 12px; }
+.ds-logo {
+  width: 26px; height: 26px; flex: none; display: grid; place-items: center;
+  border-radius: 8px; color: var(--on-accent, #fff); background: var(--accent); font-weight: 800; font-size: 12px;
+}
+.ds-brand strong { display: block; font-size: 10.5px; line-height: 1.1; }
+.ds-brand small { display: block; color: var(--muted); font-size: 8.5px; margin-top: 2px; }
+.ds-nav { display: grid; gap: 12px; flex: 1; align-content: start; }
+.ds-nav-title { display: block; padding: 0 8px 5px; color: var(--soft-text); font-size: 8px; font-weight: 800; letter-spacing: .9px; }
+.ds-nav-item {
+  width: 100%; min-height: 30px; display: flex; align-items: center; gap: 7px;
+  padding: 0 8px; margin-bottom: 2px; border: 0; border-radius: 7px;
+  font: inherit; font-size: 10.5px; font-weight: 600; text-align: left;
+  color: var(--muted); background: transparent; cursor: pointer;
+}
+.ds-nav-item .icon { width: 14px; height: 14px; }
+.ds-nav-item:hover { color: var(--text); background: var(--surface); }
+.ds-nav-item.is-active { color: var(--on-accent, #fff); background: var(--accent); }
+.ds-count {
+  margin-left: auto; min-width: 15px; height: 15px; display: grid; place-items: center;
+  border-radius: 999px; font-size: 8px; color: var(--accent); background: var(--surface);
+}
+.ds-dot { margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+.ds-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ds-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 13px 10px; border-bottom: 1px solid var(--border);
+}
+.ds-crumb { display: block; color: var(--muted); font-size: 9px; margin-bottom: 3px; }
+.ds-crumb b { color: var(--accent); font-weight: 700; }
+.ds-head h3 { margin: 0; font-size: 14px; letter-spacing: -.2px; }
+.ds-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 11px 12px; background: var(--app-bg); }
+.ds-panel { display: none; }
+.ds-panel.is-active { display: block; animation: fade .18s ease; }
+.ds-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 12px; border-top: 1px solid var(--border);
+}
+.ds-foot .cfg-help { margin: 0; }
+@keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+/* ============================================================
+   Ajustes de escala para o modal ampliado
+   ============================================================ */
+.ds-brand strong { font-size: 11.5px; }
+.ds-brand small { font-size: 9.5px; }
+.ds-nav-title { font-size: 9px; }
+.ds-nav-item { min-height: 34px; font-size: 11.5px; }
+.ds-nav-item .icon { width: 15px; height: 15px; }
+.ds-crumb { font-size: 10px; }
+.ds-head h3 { font-size: 16px; }
+.ds-scroll { padding: 14px 15px; }
+.ds-head { padding: 14px 16px 12px; }
+.ds-foot { padding: 11px 15px; }
+.cfg-card { padding: 13px 14px; }
+.cfg-card h4 { font-size: 13px; }
+.cfg-card-head p { font-size: 11.5px; }
+.cfg-label { font-size: 12px; }
+.cfg-help { font-size: 11px; }
+.cfg-value { font-size: 11.5px; }
+.cfg-note { font-size: 11.5px; }
+.cfg-code { font-size: 11px; }
+.cfg-badge { font-size: 10.5px; }
+.cfg-input { width: 72px; height: 32px; font-size: 12px; }
+.mini-btn { min-height: 28px; padding: 0 10px; font-size: 10.5px; }
+.cfg-segment button { min-height: 30px; font-size: 11.5px; }
+.cfg-add { font-size: 12px; min-height: 34px; }
+.btn { font-size: 12px; min-height: 34px; }
+
+/* ============================================================
+   Integrações / ERP
+   ============================================================ */
+.erp-field { display: grid; gap: 4px; margin-bottom: 9px; }
+.erp-field > span { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+.erp-input, .erp-select {
+  width: 100%; height: 32px; padding: 0 9px;
+  border: 1px solid var(--border-strong); border-radius: 7px;
+  background: var(--input-bg); color: var(--text);
+  font: inherit; font-size: 11px;
+}
+.erp-input:focus, .erp-select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.erp-hint { margin: -3px 0 9px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.erp-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 9px 0; }
+.erp-result { color: var(--muted); font-size: 10px; }
+.erp-result.is-ok { color: var(--success); }
+.erp-result.is-error { color: var(--danger); }
+.erp-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 7px; border-radius: 999px;
+  font-size: 9.5px; font-weight: 700; white-space: nowrap;
+  color: var(--muted); background: var(--surface-hover); border: 1px solid var(--border);
+}
+.erp-badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.erp-badge.synced { color: var(--success); background: var(--success-bg); border-color: transparent; }
+.erp-badge.pend { color: #a8761f; background: #fff6e3; border-color: transparent; }
+.erp-badge.err { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
+.erp-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+.erp-table th { text-align: left; color: var(--muted); font-weight: 700; padding: 4px 5px; border-bottom: 1px solid var(--border); }
+.erp-table td { padding: 6px 5px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.erp-table td:last-child { text-align: right; }
+.erp-status-big { margin: 0 0 3px; font-size: 12px; font-weight: 700; }
+.erp-muted { color: var(--muted); font-size: 10px; }
+.erp-log { display: grid; gap: 5px; }
+.erp-log-item { display: flex; align-items: center; gap: 7px; font-size: 10px; }
+.erp-log-item time { color: var(--muted); flex: none; }
+.erp-log-item span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.erp-log-tools { display: flex; align-items: center; gap: 6px; margin-bottom: 9px; flex-wrap: wrap; }
+.erp-log-search {
+  display: flex; align-items: center; gap: 6px; flex: 1; min-width: 120px;
+  height: 30px; padding: 0 8px;
+  border: 1px solid var(--border-strong); border-radius: 7px;
+  color: var(--muted); background: var(--input-bg);
+}
+.erp-log-search .icon { width: 13px; height: 13px; }
+.erp-log-search input { width: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 10.5px; color: var(--text); }
+.erp-log-filter { display: flex; gap: 3px; }
+.erp-log-filter button {
+  min-height: 27px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 6px;
+  font: inherit; font-size: 9.5px; font-weight: 700; color: var(--muted); background: var(--surface); cursor: pointer;
+}
+.erp-log-filter button:hover { color: var(--accent); border-color: var(--accent); }
+.erp-log-filter button.is-active { color: var(--on-accent, #fff); border-color: var(--accent); background: var(--accent); }
+.erp-log-entry { border: 1px solid var(--border-card); border-radius: 8px; overflow: hidden; }
+.erp-log-entry[hidden] { display: none; }
+.erp-log-row {
+  display: flex; align-items: center; gap: 7px; width: 100%;
+  min-height: 31px; padding: 6px 8px;
+  border: 0; font: inherit; text-align: left; color: var(--text);
+  background: var(--surface); cursor: pointer;
+}
+.erp-log-row:hover { background: var(--surface-hover); }
+.erp-log-msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.erp-log-row .erp-chevron { width: 12px; height: 12px; flex: none; color: var(--muted); transition: transform .18s ease; }
+.erp-log-row[aria-expanded="true"] .erp-chevron { transform: rotate(180deg); }
+.erp-log-detail {
+  display: grid; gap: 6px; padding: 9px 10px;
+  border-top: 1px solid var(--border); background: var(--app-bg);
+  font-size: 10px; animation: fade .18s ease;
+}
+.erp-log-detail-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.erp-log-detail-row > span:first-child { color: var(--muted); font-weight: 700; }
+.erp-log-detail-msg {
+  margin: 0; padding: 7px 8px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); line-height: 1.45; color: var(--text);
+}
+.erp-detail-tabs {
+  display: flex; gap: 3px; margin-top: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.erp-detail-tabs button {
+  min-height: 27px; padding: 0 10px;
+  border: 0; border-bottom: 2px solid transparent;
+  font: inherit; font-size: 10px; font-weight: 700;
+  color: var(--muted); background: transparent; cursor: pointer;
+}
+.erp-detail-tabs button:hover { color: var(--text); }
+.erp-detail-tabs button.is-active { color: var(--accent); border-bottom-color: var(--accent); }
+.erp-detail-panel { display: grid; gap: 6px; }
+.erp-exchange-line {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); font-size: 10px; overflow-wrap: anywhere;
+}
+.erp-method {
+  padding: 2px 6px; border-radius: 5px;
+  color: var(--on-accent, #fff); background: var(--accent);
+  font-size: 9px; font-weight: 800;
+}
+.erp-empty { margin: 8px 0 0; text-align: center; color: var(--muted); font-size: 10px; }
+.erp-acc { display: grid; gap: 0; margin-bottom: 6px; border: 1px solid var(--border-card); border-radius: 8px; overflow: hidden; }
+.erp-acc-head {
+  display: flex; align-items: center; gap: 7px; width: 100%;
+  min-height: 32px; padding: 6px 9px;
+  border: 0; font: inherit; text-align: left; color: var(--text);
+  background: var(--surface); cursor: pointer;
+}
+.erp-acc-head:hover { background: var(--surface-hover); }
+.erp-acc-title { flex: 1; min-width: 0; font-size: 10.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.erp-acc .erp-chevron { width: 13px; height: 13px; flex: none; color: var(--muted); transition: transform .18s ease; }
+.erp-acc-head[aria-expanded="true"] .erp-chevron { transform: rotate(180deg); }
+.erp-acc-body {
+  display: flex; flex-direction: column; gap: 9px;
+  padding: 12px; border-top: 1px solid var(--border);
+  background: var(--app-bg); animation: fade .18s ease;
+}
+.erp-acc-body[hidden] { display: none; }
+.erp-acc-body .erp-field { margin-bottom: 0; }
+.erp-acc-body .erp-row { margin: 2px 0; }
+.erp-acc-body .erp-hint {
+  margin: 4px 0 0; padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text); font-weight: 700;
+}
+.erp-acc-body .erp-hint:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.erp-acc-body .cfg-add { margin-top: 0; }
+.erp-acc-body .erp-preview { margin-top: 0; }
+.erp-acc-body .erp-muted { margin: 0; }
+.erp-acc-body .cfg-list, .erp-acc-body .erp-kv { gap: 8px; }
+.erp-kv { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; }
+.erp-kv input { flex: 1; min-width: 0; }
+.erp-kv .mini-btn { padding: 0 7px; }
+.erp-preview {
+  margin: 9px 0 0; padding: 8px 9px; max-height: 120px; overflow: auto;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--input-bg); color: var(--muted);
+  font-family: Consolas, "SF Mono", monospace; font-size: 9.5px; line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* ============================================================
+   Editor (subdialog) e toast
+   ============================================================ */
+.editor-overlay {
+  position: absolute; inset: 0; z-index: 20;
+  display: grid; place-items: center; padding: 14px;
+  background: rgb(10 20 16 / 55%); animation: fade .16s ease;
+}
+.editor-card {
+  width: 100%; max-height: 100%; overflow: auto;
+  display: flex; flex-direction: column;
+  border: 1px solid var(--border); border-radius: 11px;
+  background: var(--surface); box-shadow: 0 16px 36px rgb(0 0 0 / 28%);
+}
+.editor-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 13px; border-bottom: 1px solid var(--border);
+}
+.editor-head h4 { margin: 0; font-size: 13px; }
+.editor-body { display: grid; gap: 9px; padding: 12px 13px; overflow-y: auto; }
+.editor-foot {
+  display: flex; justify-content: flex-end; gap: 7px;
+  padding: 10px 13px; border-top: 1px solid var(--border);
+}
+.field { display: grid; gap: 4px; }
+.field > span { font-size: 10px; font-weight: 700; color: var(--muted); }
+.form-input, .form-select, .form-textarea {
+  width: 100%; border: 1px solid var(--border-strong); border-radius: 7px;
+  background: var(--input-bg); color: var(--text);
+  font: inherit; font-size: 11px; padding: 7px 9px;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent);
+}
+.form-textarea { min-height: 62px; resize: vertical; line-height: 1.45; }
+.form-select { height: 32px; }
+.form-hint { color: var(--soft-text); font-size: 9.5px; }
+.mock-toast {
+  position: absolute; z-index: 30; left: 50%; bottom: 12px;
+  transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  max-width: calc(100% - 24px); padding: 8px 12px;
+  border-radius: 8px; color: #fff; background: #17211e;
+  font-size: 10.5px; font-weight: 600; text-align: center;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 25%);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.mock-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.mock-toast.is-error { background: var(--danger); color: var(--on-danger, #fff); }
+@media (max-width: 760px) {
+  .page-head { padding: 20px; }
+  .stage { width: 100vw; height: 100vh; padding: 12px; }
+}
+</style>
+</head>
+<body>
+
+<svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.63 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.63a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.54 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.37 9c.13.6.68 1 1.54 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".6" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r=".6" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r=".6" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r=".6" fill="currentColor" stroke="none"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.4-4.5-8-10-8Z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.98A6 6 0 0 0 6.2 10.3 4 4 0 0 0 6.5 19h11Z"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V5"/><circle cx="12" cy="3" r="1"/><path d="M8 13h.01M16 13h.01"/><path d="M9 17h6"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-5-6-5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5Z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2M15 8V2"/><path d="M18 8v2a6 6 0 0 1-12 0V8"/><path d="M6 8h12"/></symbol>
+</svg>
+
+<header class="page-head">
+  <div>
+    <h1>Configurações — protótipo completo</h1>
+    <p>Modal com as 7 abas e todas as funcionalidades operando: cadastro/edição/exclusão, temas, backup de mensagens rápidas e conexão com ERP. As alterações ficam salvas no navegador.</p>
+  </div>
+  <div class="page-tools">
+    <div class="theme-switch" role="group" aria-label="Tema do protótipo">
+      <button type="button" data-action="theme-set" data-value="light">Claro</button>
+      <button type="button" data-action="theme-set" data-value="dark">Escuro</button>
+    </div>
+    <button type="button" class="reset-btn" data-action="reset-all">Restaurar padrão</button>
+  </div>
+</header>
+
+<main class="showcase">
+
+  <article class="showcase-item">
+    <div class="stage">
+      <div class="mock mock--desktop" id="mock1">
+        <aside class="ds-side">
+          <div class="ds-brand">
+            <span class="ds-logo">W</span>
+            <span><strong>WhatsApp</strong><small>Central de controle</small></span>
+          </div>
+          <nav class="ds-nav" id="ds-nav"></nav>
+        </aside>
+        <section class="ds-main">
+          <header class="ds-head">
+            <div>
+              <span class="ds-crumb">Configurações / <b id="ds-crumb">Geral</b></span>
+              <h3 id="ds-title">Geral</h3>
+            </div>
+            <button type="button" class="icon-btn" aria-label="Fechar"><svg class="icon"><use href="#i-close"/></svg></button>
+          </header>
+          <div class="ds-scroll" id="ds-scroll"></div>
+          <footer class="ds-foot">
+            <p class="cfg-help">Salvo automaticamente</p>
+            <button type="button" class="btn btn--primary" data-action="geral-save">Salvar alterações</button>
+          </footer>
+        </section>
+      </div>
+    </div>
+  </article>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------
+     Utilitários
+     ------------------------------------------------------------ */
+  function icon(name) {
+    return '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+  }
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function uid(prefix) {
+    return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+  }
+  function nowTime() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function switches(field, on, label, help) {
+    return '<div class="cfg-row"><div><div class="cfg-label">' + esc(label) + '</div>' +
+      '<p class="cfg-help">' + esc(help) + '</p></div>' +
+      '<button type="button" class="cfg-switch' + (on ? " is-on" : "") +
+      '" role="switch" aria-checked="' + on + '" data-action="toggle" data-field="' + field + '" aria-label="' + esc(label) + '"></button></div>';
+  }
+  function itemSwitch(module, item, name) {
+    var on = item.enabled !== false;
+    return '<button type="button" class="cfg-switch' + (on ? " is-on" : "") +
+      '" role="switch" aria-checked="' + on + '" data-action="toggle" data-module="' + module +
+      '" data-id="' + item.id + '" aria-label="' + esc((on ? "Desativar " : "Ativar ") + name) + '"></button>';
+  }
+
+  /* ------------------------------------------------------------
+     Estado + persistência
+     ------------------------------------------------------------ */
+  var STORAGE_KEY = "whatsapp-settings-prototype-v1";
+  function defaults() {
+    return {
+      sessionTimeout: 15,
+      lockOnAway: true,
+      warnBeforeExpiry: false,
+      theme: "light",
+      colorTheme: "default",
+      customColors: [],
+      providers: [
+        { id: "p1", name: "OpenAI", chatModel: "gpt-4o", transcriptionModel: "whisper-1", apiKeySet: true, isDefault: true, isTranscriptionDefault: true },
+        { id: "p2", name: "Google Gemini", chatModel: "gemini-1.5-pro", transcriptionModel: "", apiKeySet: false, isDefault: false, isTranscriptionDefault: false }
+      ],
+      agents: [
+        { id: "a1", name: "Atendimento geral", instructions: "Responde dúvidas frequentes com tom cordial.", enabled: true },
+        { id: "a2", name: "Qualificação de lead", instructions: "Coleta nome, empresa e interesse antes do atendimento.", enabled: true }
+      ],
+      prompts: [
+        { id: "pr1", name: "Resposta padrão", content: "Olá! Obrigado pelo contato. Como podemos ajudar?", enabled: true },
+        { id: "pr2", name: "Transferir atendimento", content: "Vou te encaminhar a um atendente humano, apenas um momento.", enabled: true }
+      ],
+      quickMessages: [
+        { id: "q1", name: "Saudação", category: "Atendimento", type: "text", content: "Olá! Como posso ajudar?", fileName: "", enabled: true },
+        { id: "q2", name: "Aguardando", category: "Atendimento", type: "text", content: "Já estou verificando, um momento.", fileName: "", enabled: true },
+        { id: "q3", name: "Orçamento", category: "Vendas", type: "pdf", content: "", fileName: "orcamento.pdf", enabled: true }
+      ],
+      erp: {
+        mode: "real",
+        baseUrl: "https://api.seuerp.com.br/v1",
+        tokenSet: true,
+        token: "",
+        connected: true,
+        syncInterval: 15,
+        confirmBehavior: "perguntar",
+        lastSync: "há 3 minutos",
+        lastError: "",
+        productsCount: 128,
+        ordersStatusCount: 42,
+        backupInfo: "Nenhum backup criado ainda.",
+        queue: [
+          { id: 1023, status: "sincronizado" },
+          { id: 1024, status: "pendente" },
+          { id: 1025, status: "erro" }
+        ],
+        history: [
+          { time: "10:42", status: "ok", detail: "Sincronização concluída · 24 pedidos enviados" },
+          { time: "10:27", status: "ok", detail: "Conexão estabelecida com o ERP" },
+          { time: "09:58", status: "error", detail: "Falha ao enviar pedido #1025: tempo esgotado" }
+        ],
+        apiTasks: {
+          products: { enabled: true, method: "GET", path: "/productos", searchParam: "q", updatedAfterParam: "updated_after", limitParam: "limit", pageSize: 50, listPath: "items", idempotency: false, headers: [{ name: "X-Api-Key", value: "{{token}}" }], maps: [{ from: "id", to: "externalId" }, { from: "codigo", to: "sku" }] },
+          orders: { enabled: true, method: "POST", path: "/pedidos", searchParam: "q", updatedAfterParam: "updated_after", limitParam: "limit", pageSize: 50, listPath: "pedidos", idempotency: true, headers: [], maps: [{ from: "external_key", to: "external_key" }] }
+        }
+      }
+    };
+  }
+  var state = defaults();
+  try {
+    var saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) state = Object.assign(defaults(), JSON.parse(saved));
+  } catch (e) { /* ignora armazenamento indisponível */ }
+  ["agents", "prompts", "quickMessages"].forEach(function (module) {
+    (state[module] || []).forEach(function (item) {
+      if (item.enabled === undefined) item.enabled = true;
+    });
+  });
+  if (["light", "dark", "system"].indexOf(state.theme) === -1) state.theme = "light";
+  if (!Array.isArray(state.customColors)) state.customColors = [];
+  state.customColors = state.customColors.filter(function (c) {
+    return c && c.key && /^custom-/.test(c.key) && /^#[0-9a-f]{6}$/i.test(c.swatch || "");
+  });
+  state.customColors.forEach(function (c) {
+    if (!c.darkBg) c.darkBg = mixHex(c.swatch, 0, 0.88);
+    if (!c.darkSoft) c.darkSoft = mixHex(c.swatch, 0, 0.7);
+    if (!c.colors) c.colors = { accent: c.swatch, appBg: c.bg || "#f1f5f3", surface: "#ffffff", text: "#17211e" };
+  });
+  var validColorKeys = ["default", "black", "blue", "purple", "orange"].concat(
+    state.customColors.map(function (c) { return c.key; })
+  );
+  if (validColorKeys.indexOf(state.colorTheme) === -1) state.colorTheme = "default";
+  var defaultsErp = defaults().erp;
+  state.erp = Object.assign({}, defaultsErp, state.erp || {});
+  delete state.erp.name;
+  if (state.erp.mode !== "real") state.erp.mode = "real";
+  if ([0, 5, 15, 60].indexOf(Number(state.erp.syncInterval)) === -1) state.erp.syncInterval = 15;
+  if (["perguntar", "auto", "nunca"].indexOf(state.erp.confirmBehavior) === -1) state.erp.confirmBehavior = "perguntar";
+  state.erp.apiTasks = Object.assign({}, defaultsErp.apiTasks, state.erp.apiTasks || {});
+  if (!Array.isArray(state.erp.queue)) state.erp.queue = defaultsErp.queue;
+  if (!Array.isArray(state.erp.history)) state.erp.history = defaultsErp.history;
+  state.erp.history.forEach(function (h) {
+    if (!h.request || !h.response) {
+      var ex = erpSampleExchange(h.detail, h.status);
+      h.request = ex.request; h.response = ex.response;
+    }
+  });
+
+  var colorFormOpen = false;
+  var colorEditingKey = null;
+  var colorDraft = { name: "", accent: "#128c7e", appBg: "#f1f5f3", surface: "#ffffff", text: "#17211e" };
+  var COLOR_PRESETS = [
+    "#128c7e", "#2563eb", "#7c3aed", "#ea580c", "#e11d48", "#0891b2",
+    "#65a30d", "#ca8a04", "#db2777", "#4f46e5", "#0f766e", "#2d3430"
+  ];
+  var erpTab = "con";
+  var erpApiTask = "products";
+  var erpApiOpen = null;
+  var erpLogFilter = "all";
+  var erpLogQuery = "";
+  var erpLogOpenIndex = null;
+  var erpLogDetailTab = "request";
+  var erpTokenDraft = "";
+  var erpTestResult = "";
+  var erpTaskPreview = "";
+  var ERP_TABS = [
+    { key: "con", title: "Conexão", icon: "plug" },
+    { key: "api", title: "API / Tarefas", icon: "terminal" },
+    { key: "syn", title: "Sincronização", icon: "refresh" },
+    { key: "log", title: "Histórico", icon: "clock" }
+  ];
+  var ERP_TASKS = [
+    { key: "test", label: "Testar conexão" },
+    { key: "products", label: "Buscar produtos" },
+    { key: "product", label: "Buscar produto por código" },
+    { key: "image", label: "Baixar foto do produto" },
+    { key: "customers", label: "Buscar contatos/clientes" },
+    { key: "orders", label: "Enviar pedido" },
+    { key: "order", label: "Consultar pedido por chave" },
+    { key: "ordercode", label: "Buscar pedido por código" },
+    { key: "status", label: "Buscar status dos pedidos" },
+    { key: "cancel", label: "Cancelar pedido" }
+  ];
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* noop */ }
+  }
+
+  var THEME_LABELS = { light: "Claro", dark: "Escuro", system: "Automático" };
+  var MODE_OPTIONS = [
+    { key: "light", label: "Claro" },
+    { key: "dark", label: "Escuro" },
+    { key: "system", label: "Automático" }
+  ];
+  var BASE_COLORS = [
+    { key: "default", label: "Padrão", swatch: "#128c7e", soft: "#e8f5f1", bg: "#f1f5f3", darkSoft: "#334139", darkBg: "#1b2420" },
+    { key: "black", label: "Black", swatch: "#2d3430", soft: "#c7cfca", bg: "#e9ecea", darkSoft: "#2a302c", darkBg: "#0d0f0e" },
+    { key: "blue", label: "Azul", swatch: "#2563eb", soft: "#c9daff", bg: "#e8efff", darkSoft: "#3c5a8f", darkBg: "#1d2a41" },
+    { key: "purple", label: "Roxo", swatch: "#7c3aed", soft: "#dccbff", bg: "#f1eaff", darkSoft: "#5a488f", darkBg: "#2a2340" },
+    { key: "orange", label: "Laranja", swatch: "#ea580c", soft: "#ffd1b0", bg: "#fff0e6", darkSoft: "#8a5028", darkBg: "#3a271c" }
+  ];
+  function colorOptions() { return BASE_COLORS.concat(state.customColors || []); }
+  function findColor(key) {
+    return colorOptions().filter(function (c) { return c.key === key; })[0] || BASE_COLORS[0];
+  }
+  function mixHex(hex, target, amount) {
+    var clean = String(hex || "").replace("#", "");
+    if (clean.length !== 6) return target === 255 ? "#dddddd" : "#222222";
+    var out = "#";
+    for (var i = 0; i < 3; i++) {
+      var v = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+      v = Math.round(v + (target - v) * amount);
+      out += ("0" + Math.max(0, Math.min(255, v)).toString(16)).slice(-2);
+    }
+    return out;
+  }
+  function luminance(hex) {
+    var clean = String(hex || "").replace("#", "");
+    if (clean.length !== 6) return 0;
+    var parts = [0, 2, 4].map(function (i) {
+      var v = parseInt(clean.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2];
+  }
+  function contrastRatio(a, b) {
+    var l1 = luminance(a), l2 = luminance(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function readableOn(bg) {
+    return contrastRatio("#ffffff", bg) >= contrastRatio("#10201b", bg) ? "#ffffff" : "#10201b";
+  }
+  var QUICK_TYPE_LABELS = { text: "Texto", audio: "Áudio", image: "Imagem", video: "Vídeo", pdf: "PDF" };
+
+  function applyTheme() {
+    var systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var effective = state.theme === "system" ? (systemDark ? "dark" : "light") : state.theme;
+    if (["light", "dark"].indexOf(effective) === -1) effective = "light";
+    document.documentElement.dataset.theme = effective;
+    var color = findColor(state.colorTheme);
+    document.documentElement.dataset.color = color.key;
+    var root = document.documentElement;
+    var customProps = ["--accent", "--accent-hover", "--accent-soft", "--app-bg", "--surface",
+      "--surface-hover", "--border", "--border-strong", "--border-card", "--text"];
+    customProps.forEach(function (p) { root.style.removeProperty(p); });
+    var tokens = {};
+    if (color.custom) {
+      var dark = effective === "dark";
+      var sw = color.swatch;
+      var chosen = color.colors || {};
+      var accent = chosen.accent || sw;
+      var surface = chosen.surface || (dark ? mixHex(sw, 0, 0.86) : mixHex(sw, 255, 0.985));
+      var appBg = chosen.appBg || (dark ? mixHex(sw, 0, 0.93) : mixHex(sw, 255, 0.95));
+      tokens = {
+        "--accent": dark ? mixHex(accent, 255, 0.3) : accent,
+        "--accent-hover": dark ? mixHex(accent, 255, 0.45) : mixHex(accent, 0, 0.15),
+        "--accent-soft": mixHex(accent, dark ? 0 : 255, dark ? 0.78 : 0.88),
+        "--app-bg": appBg,
+        "--surface": surface,
+        "--surface-hover": mixHex(surface, dark ? 255 : 0, dark ? 0.12 : 0.06),
+        "--border": mixHex(surface, dark ? 255 : 0, 0.14),
+        "--border-strong": mixHex(surface, dark ? 255 : 0, 0.24),
+        "--border-card": mixHex(surface, dark ? 255 : 0, 0.1),
+        "--text": chosen.text || (dark ? "#e6eeea" : "#17211e")
+      };
+      Object.keys(tokens).forEach(function (p) { root.style.setProperty(p, tokens[p]); });
+    }
+    // Texto sobre o destaque sempre com contraste legível.
+    var activeAccent = tokens["--accent"] || getComputedStyle(root).getPropertyValue("--accent").trim() || "#128c7e";
+    root.style.setProperty("--on-accent", readableOn(activeAccent));
+  }
+  if (window.matchMedia) {
+    var darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    var onDarkChange = function () {
+      if (state.theme === "system") { applyTheme(); renderAll(); }
+    };
+    if (darkQuery.addEventListener) darkQuery.addEventListener("change", onDarkChange);
+    else if (darkQuery.addListener) darkQuery.addListener(onDarkChange);
+  }
+
+  /* ------------------------------------------------------------
+     Metadados das abas (status dinâmico)
+     ------------------------------------------------------------ */
+  function sections() {
+    return [
+      { key: "geral", title: "Geral", icon: "sliders", group: "SESSÃO", desc: "Sessão, PIN e segurança.", status: state.sessionTimeout + " min" },
+      { key: "providers", title: "Provedores", icon: "cloud", group: "INTELIGÊNCIA", desc: "Chat e transcrição.", status: state.providers.length + " configurados" },
+      { key: "agents", title: "Agentes", icon: "bot", group: "INTELIGÊNCIA", desc: "Perfis do atendimento.", status: state.agents.filter(function (a) { return a.enabled !== false; }).length + " ativos" },
+      { key: "prompts", title: "Prompts", icon: "terminal", group: "INTELIGÊNCIA", desc: "Textos reutilizáveis.", status: state.prompts.filter(function (p) { return p.enabled !== false; }).length + " ativos" },
+      { key: "quick", title: "Mensagens rápidas", icon: "zap", group: "INTELIGÊNCIA", desc: "Respostas prontas.", status: state.quickMessages.filter(function (q) { return q.enabled !== false; }).length + " ativas" },
+      { key: "appearance", title: "Aparência", icon: "palette", group: "SESSÃO", desc: "Modo e tema de cor.",
+        status: (THEME_LABELS[state.theme] || "Claro") + " · " + findColor(state.colorTheme).label },
+      { key: "erp", title: "ERP", icon: "database", group: "INTEGRAÇÕES", desc: "Integração e sincronização.", status: state.erp.connected ? "Conectado" : "Desconectado" }
+    ];
+  }
+  function sectionByKey(key) {
+    return sections().filter(function (s) { return s.key === key; })[0];
+  }
+
+  /* ------------------------------------------------------------
+     Conteúdo das 7 abas — funções reais, com ações
+     ------------------------------------------------------------ */
+  function contentGeral() {
+    return '' +
+      '<div class="cfg-card">' +
+        '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon("clock") + '</span><div><h4>Sessão de trabalho</h4><p>Defina quando o PIN será solicitado.</p></div></div>' +
+        '<div class="cfg-row"><span class="cfg-label">Tempo limite</span><span class="cfg-control">' +
+          '<input class="cfg-input" type="number" min="1" max="1440" step="1" value="' + esc(state.sessionTimeout) + '" data-field="sessionTimeout">' +
+          '<span class="cfg-suffix">min</span></span></div>' +
+        '<p class="cfg-help">Informe um valor inteiro entre 1 e 1440 minutos.</p>' +
+      '</div>' +
+      '<div class="cfg-card">' +
+        '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon("shield") + '</span><div><h4>Segurança</h4><p>Proteção adicional da sessão.</p></div></div>' +
+        switches("lockOnAway", state.lockOnAway, "Bloquear ao trocar de aba", "Solicita o PIN ao voltar ao aplicativo.") +
+        switches("warnBeforeExpiry", state.warnBeforeExpiry, "Avisar antes de expirar", "Notificação 2 minutos antes do bloqueio.") +
+      '</div>' +
+      '<div class="cfg-actions"><button type="button" class="btn btn--primary" data-action="geral-save">Salvar alterações</button>' +
+        '<span class="cfg-status" data-role="geral-status"></span></div>';
+  }
+
+  function contentProviders() {
+    var items = state.providers.map(function (p) {
+      return '<div class="cfg-card">' +
+        '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon("cloud") + '</span><div>' +
+          '<h4>' + esc(p.name) + (p.isDefault ? ' <span class="cfg-badge cfg-badge--accent">Chat padrão</span>' : '') + '</h4>' +
+          '<p>Chat: ' + esc(p.chatModel || "não configurado") + ' · Transcrição: ' + esc(p.transcriptionModel || "não configurada") +
+          (p.apiKeySet ? '' : ' · <b>chave ausente</b>') + '</p></div></div>' +
+        '<div class="cfg-actions cfg-actions--tight">' +
+          '<button type="button" class="mini-btn' + (p.isDefault ? " is-active" : "") + '" data-action="provider-default" data-id="' + p.id + '">' +
+            (p.isDefault ? "Chat padrão" : "Usar no chat") + '</button>' +
+          '<button type="button" class="mini-btn' + (p.isTranscriptionDefault ? " is-active" : "") + '" data-action="provider-transcription" data-id="' + p.id + '"' + (p.transcriptionModel ? '' : ' disabled') + '>' +
+            (p.isTranscriptionDefault ? "Transcrição padrão" : "Usar na transcrição") + '</button>' +
+          '<button type="button" class="mini-btn" data-action="provider-edit" data-id="' + p.id + '">Editar</button>' +
+          '<button type="button" class="mini-btn mini-btn--danger" data-action="provider-remove" data-id="' + p.id + '">Remover</button>' +
+        '</div></div>';
+    }).join("");
+    return '<div class="cfg-note">' + icon("info") + '<span>' + state.providers.length + ' provedor(es) · escolha os padrões de chat e transcrição.</span></div>' +
+      '<div class="cfg-list">' + (items || '<div class="cfg-empty">Nenhum provedor cadastrado.</div>') + '</div>' +
+      '<button type="button" class="cfg-add" data-action="provider-add">+ Adicionar provedor</button>';
+  }
+
+  function contentAgents() {
+    var items = state.agents.map(function (a) {
+      var on = a.enabled !== false;
+      return '<div class="cfg-card">' +
+        '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon("bot") + '</span><div>' +
+          '<h4>' + esc(a.name) + '</h4><p>' + esc(a.instructions) + '</p></div>' +
+          '<span class="cfg-badge ' + (on ? "cfg-badge--success" : "") + '">' + (on ? "Ativo" : "Inativo") + '</span>' +
+          itemSwitch("agents", a, "agente " + a.name) + '</div>' +
+        '<div class="cfg-actions cfg-actions--tight">' +
+          '<button type="button" class="mini-btn" data-action="agent-edit" data-id="' + a.id + '">Editar</button>' +
+          '<button type="button" class="mini-btn mini-btn--danger" data-action="agent-remove" data-id="' + a.id + '">Remover</button>' +
+        '</div></div>';
+    }).join("");
+    return '<div class="cfg-note">' + icon("info") + '<span>Perfis com instruções próprias, selecionáveis no chat IA. Ative ou desative cada agente abaixo.</span></div>' +
+      '<div class="cfg-list">' + (items || '<div class="cfg-empty">Nenhum agente cadastrado.</div>') + '</div>' +
+      '<button type="button" class="cfg-add" data-action="agent-add">+ Cadastrar agente</button>';
+  }
+
+  function contentPrompts() {
+    var items = state.prompts.map(function (p) {
+      var on = p.enabled !== false;
+      return '<div class="cfg-card">' +
+        '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon("terminal") + '</span><div>' +
+          '<h4>' + esc(p.name) + '</h4><p>' + esc(p.content) + '</p></div>' +
+          '<span class="cfg-badge ' + (on ? "cfg-badge--success" : "") + '">' + (on ? "Ativo" : "Inativo") + '</span>' +
+          itemSwitch("prompts", p, "prompt " + p.name) + '</div>' +
+        '<div class="cfg-actions cfg-actions--tight">' +
+          '<button type="button" class="mini-btn" data-action="prompt-edit" data-id="' + p.id + '">Editar</button>' +
+          '<button type="button" class="mini-btn mini-btn--danger" data-action="prompt-remove" data-id="' + p.id + '">Remover</button>' +
+        '</div></div>';
+    }).join("");
+    return '<div class="cfg-note">' + icon("info") + '<span>Digite <b>/</b> no chat para inserir um prompt. Ative ou desative cada prompt abaixo.</span></div>' +
+      '<div class="cfg-list">' + (items || '<div class="cfg-empty">Nenhum prompt cadastrado.</div>') + '</div>' +
+      '<button type="button" class="cfg-add" data-action="prompt-add">+ Cadastrar prompt</button>';
+  }
+
+  function contentQuick() {
+    var items = state.quickMessages.map(function (q) {
+      var on = q.enabled !== false;
+      return '<div class="cfg-card">' +
+        '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon("zap") + '</span><div>' +
+          '<h4>' + esc(q.name) + '</h4><p>' + esc([QUICK_TYPE_LABELS[q.type] || q.type, q.category].filter(Boolean).join(" · ")) + '</p></div>' +
+          '<span class="cfg-badge ' + (on ? "cfg-badge--success" : "") + '">' + (on ? "Ativo" : "Inativo") + '</span>' +
+          itemSwitch("quickMessages", q, "mensagem " + q.name) + '</div>' +
+        '<div class="cfg-actions cfg-actions--tight">' +
+          '<button type="button" class="mini-btn" data-action="quick-edit" data-id="' + q.id + '">Editar</button>' +
+          '<button type="button" class="mini-btn mini-btn--danger" data-action="quick-remove" data-id="' + q.id + '">Remover</button>' +
+        '</div></div>';
+    }).join("");
+    return '<div class="cfg-note">' + icon("info") + '<span>Ative ou desative cada mensagem rápida abaixo.</span></div>' +
+      '<div class="cfg-list">' + (items || '<div class="cfg-empty">Nenhuma mensagem rápida cadastrada.</div>') + '</div>' +
+      '<button type="button" class="cfg-add" data-action="quick-add">+ Nova mensagem rápida</button>' +
+      '<div class="backup-section-label">Backup</div>' +
+      '<div class="cfg-card backup-card">' +
+        '<button type="button" class="backup-toggle" data-action="backup-toggle" aria-expanded="' + backupOpen + '" aria-controls="backup-panel-quick">' +
+          '<span class="backup-toggle-icon">' + icon("download") + '</span>' +
+          '<span class="backup-toggle-copy"><strong>Backup das mensagens</strong><small>' + (backupOpen ? "Ocultar opções de exportação e importação" : "Clique para exportar ou restaurar mensagens") + '</small></span>' +
+          '<span class="cfg-badge">' + state.quickMessages.length + ' mensagem(ns)</span>' +
+          icon("chevron-down").replace('class="icon"', 'class="icon backup-chevron"') +
+        '</button>' +
+        '<div class="backup-panel" id="backup-panel-quick"' + (backupOpen ? "" : " hidden") + '>' +
+          '<div class="backup-actions">' +
+            '<button type="button" class="backup-btn backup-btn--primary" data-action="quick-export">' +
+              '<span class="backup-btn-icon">' + icon("download") + '</span>' +
+              '<span class="backup-btn-copy"><strong>Exportar</strong><small>Baixar arquivo .json</small></span></button>' +
+            '<button type="button" class="backup-btn" data-action="quick-import">' +
+              '<span class="backup-btn-icon">' + icon("upload") + '</span>' +
+              '<span class="backup-btn-copy"><strong>Importar</strong><small>Restaurar de um .json</small></span></button>' +
+          '</div>' +
+          '<div class="backup-drop" data-role="quick-drop">' + icon("upload") + '<span>Arraste um arquivo .json aqui ou clique para escolher</span></div>' +
+          '<p class="backup-status" data-role="quick-status" aria-live="polite"></p>' +
+          '<input type="file" accept=".json,application/json" data-role="quick-file" hidden>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function contentAppearance() {
+    var modes = MODE_OPTIONS.map(function (m) {
+      return '<button type="button" class="' + (state.theme === m.key ? "is-active" : "") +
+        '" data-action="theme-set" data-value="' + m.key + '">' + esc(m.label) + '</button>';
+    }).join("");
+    var colors = colorOptions().map(function (c) {
+      var active = state.colorTheme === c.key;
+      return '<div class="color-card-wrap">' +
+        '<button type="button" class="color-card' + (active ? " is-active" : "") +
+          '" data-action="color-set" data-value="' + c.key + '" aria-pressed="' + active + '">' +
+          '<span class="color-swatch" style="--sw-color:' + esc(c.swatch) + ';--sw-soft:' + esc(c.soft) +
+            ';--sw-bg:' + esc(c.bg) + ';--sw-dark-soft:' + esc(c.darkSoft) + ';--sw-dark-bg:' + esc(c.darkBg) +
+            ';--sw-on:' + readableOn(c.swatch) + '"><i></i><i></i></span>' +
+          '<span class="color-card-copy"><strong>' + esc(c.label) + '</strong>' +
+          '<small>' + (active ? "Em uso" : (c.key === "default" ? "Padrão" : (c.custom ? "Personalizado" : "Tema de cor"))) + '</small></span>' +
+          '</button>' +
+        (c.custom
+          ? '<div class="color-actions">' +
+              '<button type="button" class="color-edit" data-action="color-edit" data-id="' + esc(c.key) + '" aria-label="Editar tema ' + esc(c.label) + '">' + icon("edit") + '</button>' +
+              '<button type="button" class="color-remove" data-action="color-remove" data-id="' + esc(c.key) + '" aria-label="Remover tema ' + esc(c.label) + '">×</button>' +
+            '</div>'
+          : '') +
+        '</div>';
+    }).join("");
+    var form = colorFormOpen
+      ? '<div class="color-form">' +
+          '<label>Nome do tema<input type="text" data-color-input="name" placeholder="Ex.: Verde limão" maxlength="20" value="' + esc(colorDraft.name) + '"></label>' +
+          '<div class="color-picks">' +
+            '<label>Destaque<input type="color" data-color-input="accent" value="' + esc(colorDraft.accent) + '"></label>' +
+            '<label>Fundo<input type="color" data-color-input="appBg" value="' + esc(colorDraft.appBg) + '"></label>' +
+            '<label>Superfície<input type="color" data-color-input="surface" value="' + esc(colorDraft.surface) + '"></label>' +
+            '<label>Texto<input type="color" data-color-input="text" value="' + esc(colorDraft.text) + '"></label>' +
+          '</div>' +
+          '<span class="cfg-help">Paleta rápida (preenche o destaque)</span>' +
+          '<div class="color-presets">' + COLOR_PRESETS.map(function (hex) {
+            return '<button type="button" class="color-preset" style="background:' + hex + '" data-action="color-preset" data-id="' + hex + '" aria-label="Usar cor ' + hex + '"></button>';
+          }).join("") + '</div>' +
+          '<div class="cfg-actions cfg-actions--tight">' +
+            '<button type="button" class="mini-btn" data-action="color-add">' + (colorEditingKey ? "Salvar alterações" : "Adicionar tema") + '</button>' +
+            '<button type="button" class="mini-btn" data-action="color-form-cancel">Cancelar</button>' +
+          '</div>' +
+        '</div>'
+      : '';
+    return '<div class="cfg-card">' +
+        '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon("sliders") + '</span><div><h4>Modo</h4><p>Automático acompanha o tema do Windows.</p></div></div>' +
+        '<div class="cfg-segment">' + modes + '</div>' +
+      '</div>' +
+      '<div class="cfg-card">' +
+        '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon("palette") + '</span><div><h4>Tema de cor</h4><p>Escolha a cor de destaque ou crie a sua. Padrão é o verde do app.</p></div></div>' +
+        '<div class="color-grid">' + colors + form +
+          (colorFormOpen ? '' : '<button type="button" class="color-add-btn" data-action="color-add-form">+ Adicionar tema personalizado</button>') +
+        '</div>' +
+      '</div>';
+  }
+
+  function erpField(label, control, hint) {
+    return '<label class="erp-field"><span>' + esc(label) + '</span>' + control + '</label>' +
+      (hint ? '<p class="erp-hint">' + esc(hint) + '</p>' : "");
+  }
+  function erpOptions(options, current) {
+    return options.map(function (o) {
+      return '<option value="' + o[0] + '"' + (String(current) === String(o[0]) ? " selected" : "") + '>' + esc(o[1]) + '</option>';
+    }).join("");
+  }
+  function erpPaneCon() {
+    var e = state.erp;
+    var hint = e.tokenSet
+      ? "Já existe um token salvo, criptografado neste computador. Deixe em branco para mantê-lo."
+      : "O token fica criptografado neste computador e nunca é exibido de novo.";
+    var resultClass = erpTestResult ? (/sucesso|conectado|válid/i.test(erpTestResult) ? " is-ok" : " is-error") : "";
+    return '<div class="cfg-card">' +
+      '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon("plug") + '</span><div><h4>Dados da conexão</h4><p>Configure como o app se conecta ao ERP.</p></div>' +
+        '<span class="cfg-badge ' + (e.connected ? "cfg-badge--success" : "cfg-badge--danger") + '">' + (e.connected ? "Conectado" : "Desconectado") + '</span></div>' +
+      erpField("Endereço da API", '<input class="erp-input" type="url" placeholder="https://api.seuerp.com.br/v1" data-erp-field="baseUrl" value="' + esc(e.baseUrl) + '">') +
+      erpField("Token de acesso", '<input class="erp-input" type="password" autocomplete="new-password" placeholder="••••••••" data-erp-field="token" value="">', hint) +
+      '<div class="erp-row"><button type="button" class="btn" data-action="erp-test">Testar conexão</button>' +
+        '<span class="erp-result' + resultClass + '" data-role="erp-test-result">' + esc(erpTestResult) + '</span></div>' +
+      erpField("Sincronizar automaticamente", '<select class="erp-select" data-erp-field="syncInterval">' + erpOptions([[5, "A cada 5 minutos"], [15, "A cada 15 minutos"], [60, "A cada hora"], [0, "Somente manual"]], e.syncInterval) + '</select>') +
+      erpField("Ao confirmar um pedido", '<select class="erp-select" data-erp-field="confirmBehavior">' + erpOptions([["perguntar", "Perguntar se deseja enviar ao ERP"], ["auto", "Enviar automaticamente"], ["nunca", "Nunca enviar sozinho"]], e.confirmBehavior) + '</select>') +
+      '<div class="erp-row"><button type="button" class="btn btn--primary" data-action="erp-save">Salvar</button>' +
+        (e.connected
+          ? '<button type="button" class="btn" data-action="erp-disconnect">Desconectar</button>'
+          : '<button type="button" class="btn" data-action="erp-connect">Conectar</button>') +
+      '</div></div>';
+  }
+  function erpTaskEditor(task, isOrders) {
+    var headers = (task.headers || []).map(function (h, i) {
+      return '<div class="erp-kv"><input class="erp-input" data-extra="header-name" data-index="' + i + '" placeholder="X-Header" value="' + esc(h.name) + '">' +
+        '<input class="erp-input" data-extra="header-value" data-index="' + i + '" placeholder="valor ou {{campo}}" value="' + esc(h.value) + '">' +
+        '<button type="button" class="mini-btn mini-btn--danger" data-action="erp-extra-remove" data-index="' + i + '">×</button></div>';
+    }).join("");
+    var maps = (task.maps || []).map(function (m, i) {
+      return '<div class="erp-kv"><input class="erp-input" data-map="from" data-index="' + i + '" placeholder="campo.no.ERP" value="' + esc(m.from) + '">' +
+        '<span class="erp-muted">→</span>' +
+        '<input class="erp-input" data-map="to" data-index="' + i + '" placeholder="campo.do.app" value="' + esc(m.to) + '">' +
+        '<button type="button" class="mini-btn mini-btn--danger" data-action="erp-map-remove" data-index="' + i + '">×</button></div>';
+    }).join("");
+    return switches("erpTaskEnabled", task.enabled !== false, "Tarefa ativa", "Executa esta chamada na integração.") +
+      erpField("Método", '<select class="erp-select" data-task-field="method">' + erpOptions([["GET", "GET"], ["POST", "POST"], ["PUT", "PUT"], ["PATCH", "PATCH"], ["DELETE", "DELETE"]], task.method) + '</select>') +
+      erpField("Caminho (use {id} para o código)", '<input class="erp-input" placeholder="/productos/{id}" data-task-field="path" value="' + esc(task.path) + '">') +
+      '<p class="erp-hint">Parâmetros da chamada</p>' +
+      '<div class="cfg-list">' +
+        '<div class="erp-kv"><input class="erp-input" placeholder="q" data-task-field="searchParam" value="' + esc(task.searchParam) + '"><span class="erp-muted">Parâmetro de busca</span></div>' +
+        '<div class="erp-kv"><input class="erp-input" placeholder="updated_after" data-task-field="updatedAfterParam" value="' + esc(task.updatedAfterParam) + '"><span class="erp-muted">Alterados depois de</span></div>' +
+        '<div class="erp-kv"><input class="erp-input" placeholder="limit" data-task-field="limitParam" value="' + esc(task.limitParam) + '"><input class="erp-input" type="number" min="1" data-task-field="pageSize" value="' + esc(task.pageSize) + '"></div>' +
+        '<div class="erp-kv"><input class="erp-input" placeholder="items, retorno.lista…" data-task-field="listPath" value="' + esc(task.listPath) + '"><span class="erp-muted">Caminho da lista</span></div>' +
+      '</div>' +
+      (isOrders ? switches("erpTaskIdempotency", !!task.idempotency, "Enviar cabeçalho de idempotência", "Evita envio duplicado do pedido.") : "") +
+      '<p class="erp-hint">Cabeçalhos extras</p>' + (headers || '<p class="erp-muted">Nenhum cabeçalho extra.</p>') +
+      '<button type="button" class="cfg-add" data-action="erp-extra-add">+ Adicionar</button>' +
+      '<p class="erp-hint">Campos da resposta → campos do app</p>' + (maps || '<p class="erp-muted">Nenhum vínculo.</p>') +
+      '<button type="button" class="cfg-add" data-action="erp-map-add">+ Vínculo</button>' +
+      '<p class="erp-hint">Ações</p>' +
+      '<div class="erp-row"><button type="button" class="btn btn--primary" data-action="erp-task-save">Salvar tarefa</button>' +
+        '<button type="button" class="mini-btn" data-action="erp-task-preview">Prévia</button>' +
+        '<button type="button" class="mini-btn" data-action="erp-task-test">Testar tarefa</button>' +
+        '<button type="button" class="mini-btn mini-btn--danger" data-action="erp-task-reset">Restaurar padrão</button></div>' +
+      '<pre class="erp-preview" data-role="erp-preview">' + esc(erpTaskPreview || 'Clique em "Prévia" para ver a chamada montada com dados de exemplo.') + '</pre>';
+  }
+  function erpPaneApi() {
+    var accs = ERP_TASKS.map(function (t) {
+      var open = erpApiOpen === t.key;
+      var configured = !!state.erp.apiTasks[t.key];
+      var task = state.erp.apiTasks[t.key] || {
+        enabled: true, method: "GET", path: "", searchParam: "", updatedAfterParam: "", limitParam: "",
+        pageSize: 50, listPath: "", idempotency: false, headers: [], maps: []
+      };
+      return '<div class="erp-acc">' +
+        '<button type="button" class="erp-acc-head" data-action="erp-task-select" data-id="' + t.key + '" aria-expanded="' + open + '">' +
+          '<span class="erp-acc-title">' + esc(t.label) + '</span>' +
+          (configured ? '<span class="cfg-badge cfg-badge--accent">Personalizado</span>' : '') +
+          icon("chevron-down").replace('class="icon"', 'class="icon erp-chevron"') +
+        '</button>' +
+        '<div class="erp-acc-body"' + (open ? "" : " hidden") + '>' + erpTaskEditor(task, t.key === "orders") + '</div>' +
+      '</div>';
+    }).join("");
+    return accs;
+  }
+  function erpPaneSync() {
+    var e = state.erp;
+    var big = e.lastError ? "Última sincronização com erro" : "Tudo sincronizado";
+    var queue = (e.queue || []).map(function (o) {
+      var badge = o.status === "sincronizado" ? '<span class="erp-badge synced">Sincronizado</span>' :
+        o.status === "pendente" ? '<span class="erp-badge pend">Pendente de envio</span>' :
+        o.status === "erro" ? '<span class="erp-badge err">Erro no envio</span>' : '<span class="erp-badge">Não enviado</span>';
+      return '<tr><td>#' + esc(o.id) + '</td><td>' + badge + '</td><td><button type="button" class="mini-btn" data-action="erp-resend" data-id="' + esc(o.id) + '">' +
+        (o.status === "erro" ? "Reenviar" : "Enviar") + '</button></td></tr>';
+    }).join("");
+    return '<div class="cfg-card">' +
+      '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon("refresh") + '</span><div><h4>' + big + '</h4><p>Última sincronização ' + esc(e.lastSync) + '.</p></div></div>' +
+      '<div class="erp-row"><button type="button" class="btn btn--primary" data-action="erp-sync">' + icon("refresh") + ' Sincronizar agora</button>' +
+        '<button type="button" class="mini-btn" data-action="erp-export-orders">Exportar pedidos</button>' +
+        '<button type="button" class="mini-btn" data-action="erp-backup-now">Fazer backup agora</button></div>' +
+      '<p class="erp-muted">' + esc(e.backupInfo) + '</p>' +
+      '</div>' +
+      '<div class="cfg-card"><div class="cfg-card-head"><span class="cfg-card-icon">' + icon("database") + '</span><div><h4>Fila de envio</h4></div></div>' +
+        '<table class="erp-table"><thead><tr><th>Pedido</th><th>Estado</th><th></th></tr></thead><tbody>' +
+        (queue || '<tr><td colspan="3" class="erp-muted">Nenhum pedido na fila.</td></tr>') + '</tbody></table></div>' +
+      '<div class="cfg-card"><div class="cfg-card-head"><span class="cfg-card-icon">' + icon("cloud") + '</span><div><h4>Dados baixados do ERP</h4></div></div>' +
+        '<table class="erp-table"><thead><tr><th>Item</th><th>Registros</th><th>Atualizado</th></tr></thead><tbody>' +
+        '<tr><td>Produtos</td><td>' + esc(e.productsCount) + '</td><td>' + esc(e.lastSync) + '</td></tr>' +
+        '<tr><td>Status de pedidos</td><td>' + esc(e.ordersStatusCount) + '</td><td>' + esc(e.lastSync) + '</td></tr>' +
+        '</tbody></table></div>';
+  }
+  function erpSampleExchange(detail, status) {
+    var ok = status !== "error";
+    var requestId = "req_" + Date.now().toString(36);
+    var isOrder = /pedido/i.test(String(detail || ""));
+    var url = isOrder ? "https://api.seuerp.com.br/v1/pedidos" : "https://api.seuerp.com.br/v1/sincronizacao";
+    var requestBody = isOrder
+      ? { external_key: "PED-1024", items: [{ sku: "ABC-1", quantity: 2, unit_price: 49.9 }], total: 99.8 }
+      : { desde: "2026-11-23T09:00:00Z", limite: 50 };
+    var responseBody = ok
+      ? { sucesso: true, registros: 24, mensagem: detail }
+      : { sucesso: false, codigo: "ERP_TIMEOUT", erro: detail };
+    return {
+      request: {
+        method: isOrder ? "POST" : "GET", url: url,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer ••••••••",
+          "X-Request-Id": requestId
+        },
+        body: JSON.stringify(requestBody, null, 2)
+      },
+      response: {
+        status: ok ? 200 : 500,
+        statusText: ok ? "OK" : "Internal Server Error",
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "X-Request-Id": requestId
+        },
+        body: JSON.stringify(responseBody, null, 2)
+      }
+    };
+  }
+  function erpLogCategory(text) {
+    var t = String(text || "").toLowerCase();
+    if (t.indexOf("pedido") >= 0) return "Pedidos";
+    if (t.indexOf("conex") >= 0 || t.indexOf("conect") >= 0) return "Conexão";
+    if (t.indexOf("backup") >= 0) return "Backup";
+    if (t.indexOf("tarefa") >= 0 || t.indexOf("api") >= 0) return "API / Tarefas";
+    if (t.indexOf("sincron") >= 0) return "Sincronização";
+    return "Configuração";
+  }
+  function erpExchangeBlock(data, kind) {
+    if (!data) return '<p class="erp-muted">Dados indisponíveis.</p>';
+    var headers = Object.keys(data.headers || {}).map(function (key) {
+      return '<div class="erp-log-detail-row"><span>' + esc(key) + '</span><b>' + esc(data.headers[key]) + '</b></div>';
+    }).join("");
+    var head = kind === "request"
+      ? '<div class="erp-exchange-line"><span class="erp-method">' + esc(data.method || "GET") + '</span><span>' + esc(data.url || "") + '</span></div>'
+      : '<div class="erp-exchange-line"><span class="erp-badge ' + (Number(data.status) >= 400 ? "err" : "synced") + '">HTTP ' + esc(data.status) + '</span><span>' + esc(data.statusText || "") + '</span></div>';
+    return head + '<p class="erp-hint">Cabeçalhos</p>' + (headers || '<p class="erp-muted">Nenhum cabeçalho.</p>') +
+      '<p class="erp-hint">Corpo</p><pre class="erp-preview">' + esc(data.body || "") + '</pre>';
+  }
+  function erpLogDetail(h) {
+    var isError = h.status === "error";
+    var tabs = [["request", "Chamada"], ["response", "Retorno"]].map(function (t) {
+      return '<button type="button" class="' + (erpLogDetailTab === t[0] ? "is-active" : "") +
+        '" data-action="erp-log-detail-tab" data-id="' + t[0] + '">' + t[1] + '</button>';
+    }).join("");
+    var panel = erpLogDetailTab === "response"
+      ? erpExchangeBlock(h.response, "response")
+      : erpExchangeBlock(h.request, "request");
+    return '<div class="erp-log-detail">' +
+      '<div class="erp-log-detail-row"><span>Status</span><span class="erp-badge ' + (isError ? "err" : "synced") + '">' + (isError ? "Erro" : "Sucesso") + '</span></div>' +
+      '<div class="erp-log-detail-row"><span>Horário</span><b>' + esc(h.time) + '</b></div>' +
+      '<div class="erp-log-detail-row"><span>Categoria</span><b>' + esc(erpLogCategory(h.detail)) + '</b></div>' +
+      '<div class="erp-log-detail-row"><span>Origem</span><b>Integração ERP</b></div>' +
+      '<div class="erp-detail-tabs">' + tabs + '</div>' +
+      '<div class="erp-detail-panel">' + panel + '</div>' +
+      '<div class="cfg-actions cfg-actions--tight"><button type="button" class="mini-btn" data-action="erp-log-close">Fechar detalhes</button></div>' +
+      '</div>';
+  }
+  function erpPaneLog() {
+    var all = state.erp.history || [];
+    var q = erpLogQuery.trim().toLowerCase();
+    var entries = all.map(function (h, i) { return { h: h, i: i }; }).filter(function (e) {
+      var statusOk = erpLogFilter === "all" ||
+        (erpLogFilter === "ok" ? e.h.status !== "error" : e.h.status === "error");
+      var textOk = !q || (e.h.detail + " " + e.h.time).toLowerCase().indexOf(q) !== -1;
+      return statusOk && textOk;
+    });
+    var filters = [["all", "Todos"], ["ok", "Sucesso"], ["error", "Erro"]].map(function (f) {
+      return '<button type="button" class="' + (erpLogFilter === f[0] ? "is-active" : "") +
+        '" data-action="erp-log-filter" data-id="' + f[0] + '">' + f[1] + '</button>';
+    }).join("");
+    var rows = entries.map(function (e) {
+      var open = erpLogOpenIndex === e.i;
+      var isError = e.h.status === "error";
+      return '<div class="erp-log-entry' + (isError ? " is-error" : "") + '">' +
+        '<button type="button" class="erp-log-row" data-action="erp-log-row" data-index="' + e.i + '" aria-expanded="' + open + '">' +
+          '<span class="erp-badge ' + (isError ? "err" : "synced") + '">' + (isError ? "Erro" : "OK") + '</span>' +
+          '<time>' + esc(e.h.time) + '</time>' +
+          '<span class="erp-log-msg">' + esc(e.h.detail) + '</span>' +
+          icon("chevron-down").replace('class="icon"', 'class="icon erp-chevron"') +
+        '</button>' +
+        (open ? erpLogDetail(e.h) : '') + '</div>';
+    }).join("");
+    return '<div class="cfg-card">' +
+      '<div class="cfg-card-head"><span class="cfg-card-icon">' + icon("clock") + '</span><div><h4>Histórico de eventos</h4><p>Filtre e clique em uma linha para ver os detalhes.</p></div></div>' +
+      '<div class="erp-log-tools">' +
+        '<label class="erp-log-search">' + icon("search") + '<input type="search" data-role="erp-log-search" value="' + esc(erpLogQuery) + '" placeholder="Buscar no histórico..."></label>' +
+        '<div class="erp-log-filter">' + filters + '</div>' +
+      '</div>' +
+      '<div class="erp-log">' + (rows || '<p class="erp-empty">Nenhum evento encontrado.</p>') + '</div>' +
+      '</div>';
+  }
+  function contentErp() {
+    var panes = { con: erpPaneCon, api: erpPaneApi, syn: erpPaneSync, log: erpPaneLog };
+    return (panes[erpTab] || panes.con)();
+  }
+
+  var CONTENT = {
+    geral: contentGeral, providers: contentProviders, agents: contentAgents,
+    prompts: contentPrompts, quick: contentQuick, appearance: contentAppearance, erp: contentErp
+  };
+  function sectionContent(key) { return CONTENT[key](); }
+
+  /* ------------------------------------------------------------
+     Opções / renderização
+     ------------------------------------------------------------ */
+  var options = [
+    { index: 1, root: document.getElementById("mock1"), tab: "geral", editor: null }
+  ];
+  var backupOpen = false;
+  options.forEach(function (opt) {
+    var toast = document.createElement("div");
+    toast.className = "mock-toast";
+    opt.root.appendChild(toast);
+    opt.toast = toast;
+  });
+
+  function showToast(opt, message, isError) {
+    clearTimeout(opt.toastTimer);
+    opt.toast.textContent = message;
+    opt.toast.classList.toggle("is-error", !!isError);
+    opt.toast.classList.add("is-visible");
+    opt.toastTimer = setTimeout(function () { opt.toast.classList.remove("is-visible"); }, 2600);
+  }
+  function scrollTops() {
+    var scroll = options[0].root.querySelector("#ds-scroll");
+    return scroll ? scroll.scrollTop : 0;
+  }
+  function restoreScroll(top) {
+    var scroll = options[0].root.querySelector("#ds-scroll");
+    if (scroll) scroll.scrollTop = top;
+  }
+  function renderAll() {
+    var scroll = scrollTops();
+    applyTheme();
+    options.forEach(renderOption);
+    restoreScroll(scroll);
+    document.querySelectorAll(".theme-switch [data-value]").forEach(function (b) {
+      b.classList.toggle("is-active", b.dataset.value === state.theme);
+    });
+  }
+
+  function renderOption(opt) {
+    opt.root.querySelectorAll(".editor-overlay").forEach(function (n) { n.remove(); });
+    renderOption1(opt);
+    if (opt.editor) {
+      var overlay = document.createElement("div");
+      overlay.className = "editor-overlay";
+      overlay.innerHTML = editorMarkup(opt.editor.kind, opt.editor.id);
+      opt.root.appendChild(overlay);
+      var first = overlay.querySelector(".form-input, .form-select, .form-textarea");
+      if (first) first.focus();
+    }
+  }
+
+  function renderOption1(opt) {
+    var nav = opt.root.querySelector("#ds-nav");
+    var groups = [
+      { title: "SESSÃO", keys: ["geral", "appearance"] },
+      { title: "INTELIGÊNCIA", keys: ["providers", "agents", "prompts"] },
+      { title: "WhatsApp", keys: ["quick"] },
+      { title: "INTEGRAÇÕES", items: ERP_TABS.map(function (t) {
+        return { title: t.title, icon: t.icon, erpTab: t.key };
+      }) }
+    ];
+    nav.innerHTML = groups.map(function (g) {
+      var entries = g.items || g.keys.map(function (key) {
+        var s = sectionByKey(key);
+        return { key: key, title: s.title, icon: s.icon };
+      });
+      return '<div class="ds-nav-group"><span class="ds-nav-title">' + g.title + '</span>' +
+        entries.map(function (e) {
+          var tabKey = e.key || "erp";
+          var active = opt.tab === tabKey && (!e.erpTab || erpTab === e.erpTab);
+          var pending = (state.erp.queue || []).filter(function (o) { return o.status !== "sincronizado"; }).length;
+          var badge = e.key === "providers" ? '<span class="ds-count">' + state.providers.length + '</span>' :
+            (e.erpTab === "con" && state.erp.connected ? '<span class="ds-dot"></span>' :
+              (e.erpTab === "syn" && pending ? '<span class="ds-count">' + pending + '</span>' : ""));
+          return '<button type="button" class="ds-nav-item' + (active ? " is-active" : "") +
+            '" data-action="' + (e.erpTab ? "erp-nav" : "nav") + '" data-tab="' + tabKey + '"' +
+            (e.erpTab ? ' data-id="' + e.erpTab + '"' : '') + '>' + icon(e.icon) +
+            '<span>' + esc(e.title) + '</span>' + badge + '</button>';
+        }).join("") + '</div>';
+    }).join("");
+    var meta = sectionByKey(opt.tab);
+    var headerTitle = opt.tab === "erp"
+      ? ((ERP_TABS.filter(function (t) { return t.key === erpTab; })[0] || {}).title || "ERP")
+      : meta.title;
+    opt.root.querySelector("#ds-title").textContent = headerTitle;
+    opt.root.querySelector("#ds-crumb").textContent = headerTitle;
+    var scroll = opt.root.querySelector("#ds-scroll");
+    scroll.innerHTML = sections().map(function (s) {
+      return '<div class="ds-panel' + (s.key === opt.tab ? " is-active" : "") + '" data-panel="' + s.key + '">' + sectionContent(s.key) + '</div>';
+    }).join("");
+  }
+
+  /* ------------------------------------------------------------
+     Editor genérico (CRUD)
+     ------------------------------------------------------------ */
+  var EDITORS = {
+    provider: { title: "Provedor de IA", fields: function (item) { return [
+      textField("name", "Nome", item && item.name, "Ex.: OpenAI"),
+      textField("chatModel", "Modelo de chat", item && item.chatModel, "Ex.: gpt-4o"),
+      textField("transcriptionModel", "Modelo de transcrição", item && item.transcriptionModel, "Ex.: whisper-1"),
+      textField("apiKey", "Chave de API", "", item && item.apiKeySet ? "Deixe em branco para manter a chave atual." : "Obrigatório para novos provedores.")
+    ]; } },
+    agent: { title: "Agente do chat", fields: function (item) { return [
+      textField("name", "Nome", item && item.name, "Ex.: Atendimento geral"),
+      areaField("instructions", "Instruções", item && item.instructions, "Descreva como o agente deve responder.")
+    ]; } },
+    prompt: { title: "Prompt", fields: function (item) { return [
+      textField("name", "Nome", item && item.name, "Ex.: Resposta padrão"),
+      areaField("content", "Conteúdo", item && item.content, "Texto inserido ao digitar / no chat.")
+    ]; } },
+    quick: { title: "Mensagem rápida", fields: function (item) { return [
+      textField("name", "Nome", item && item.name, "Ex.: Saudação"),
+      textField("category", "Categoria", item && item.category, "Ex.: Atendimento"),
+      selectField("type", "Tipo", item && item.type, [["text", "Texto"], ["audio", "Áudio"], ["image", "Imagem"], ["video", "Vídeo"], ["pdf", "PDF"]]),
+      '<div data-role="quick-type-fields">' + quickTypeFields((item && item.type) || "text", item) + '</div>'
+    ]; } },
+    erp: { title: "Conexão com o ERP", fields: function (item) { return [
+      textField("name", "Nome do ERP", item && item.name, ""),
+      textField("baseUrl", "Endereço da API", item && item.baseUrl, "https://..."),
+      textField("token", "Token de acesso", "", item && item.tokenSet ? "Deixe em branco para manter o token atual." : "Obrigatório para conectar."),
+      textField("syncInterval", "Intervalo de sincronização (min)", item && item.syncInterval, "Ex.: 15"),
+      selectField("confirmBehavior", "Confirmação de pedidos", item && item.confirmBehavior, [["perguntar", "Perguntar"], ["auto", "Automática"]])
+    ]; } }
+  };
+  function textField(key, label, value, hint) {
+    return '<label class="field"><span>' + esc(label) + '</span><input class="form-input" data-efield="' + key + '" value="' + esc(value || "") + '"></label>' +
+      (hint ? '<span class="form-hint">' + esc(hint) + '</span>' : "");
+  }
+  function areaField(key, label, value, hint) {
+    return '<label class="field"><span>' + esc(label) + '</span><textarea class="form-textarea" data-efield="' + key + '">' + esc(value || "") + '</textarea></label>' +
+      (hint ? '<span class="form-hint">' + esc(hint) + '</span>' : "");
+  }
+  function selectField(key, label, value, opts) {
+    return '<label class="field"><span>' + esc(label) + '</span><select class="form-select" data-efield="' + key + '">' +
+      opts.map(function (o) {
+        return '<option value="' + o[0] + '"' + (String(value) === o[0] ? " selected" : "") + '>' + esc(o[1]) + '</option>';
+      }).join("") + '</select></label>';
+  }
+  function quickTypeFields(type, values) {
+    var v = values || {};
+    if (type === "text") {
+      return areaField("content", "Texto da mensagem", v.content, "Esse texto é preenchido na conversa do WhatsApp.");
+    }
+    return '<div class="cfg-note">' + icon("info") + '<span>Mensagem com arquivo: o conteúdo é o arquivo anexado.</span></div>' +
+      textField("fileName", "Nome do arquivo", v.fileName, "Ex.: orcamento.pdf, foto.jpg, audio.mp3.");
+  }
+  function updateQuickTypeFields(overlay, type) {
+    var area = overlay.querySelector('[data-role="quick-type-fields"]');
+    if (!area) return;
+    var cache = overlay._quickValues || (overlay._quickValues = {});
+    area.querySelectorAll("[data-efield]").forEach(function (el) { cache[el.dataset.efield] = el.value; });
+    area.innerHTML = quickTypeFields(type, cache);
+    var first = area.querySelector(".form-input, .form-textarea");
+    if (first) first.focus();
+  }
+  function findItem(kind, id) {
+    var list = kind === "provider" ? state.providers : kind === "agent" ? state.agents :
+      kind === "prompt" ? state.prompts : kind === "quick" ? state.quickMessages : null;
+    if (!list) return state.erp;
+    return list.filter(function (x) { return x.id === id; })[0] || null;
+  }
+  function editorMarkup(kind, id) {
+    var def = EDITORS[kind];
+    var item = kind === "erp" ? state.erp : (id ? findItem(kind, id) : null);
+    var fields = def.fields(item).join("");
+    var heading = kind === "erp" ? "Configurar conexão com o ERP" : ((id ? "Editar " : "Novo ") + def.title.toLowerCase());
+    return '<div class="editor-card" role="dialog" aria-modal="true">' +
+      '<div class="editor-head"><h4>' + heading + '</h4>' +
+        '<button type="button" class="icon-btn" data-action="editor-cancel" aria-label="Fechar">' + icon("close") + '</button></div>' +
+      '<div class="editor-body">' + fields + '</div>' +
+      '<div class="editor-foot"><button type="button" class="btn" data-action="editor-cancel">Cancelar</button>' +
+        '<button type="button" class="btn btn--primary" data-action="editor-save" data-kind="' + kind + '" data-id="' + (id || "") + '">Salvar</button></div>' +
+      '</div>';
+  }
+  function readEditor(opt) {
+    var out = {};
+    opt.root.querySelectorAll(".editor-overlay [data-efield]").forEach(function (el) { out[el.dataset.efield] = el.value.trim(); });
+    return out;
+  }
+  function saveEditor(opt, kind, id, data) {
+    var list = kind === "provider" ? state.providers : kind === "agent" ? state.agents :
+      kind === "prompt" ? state.prompts : kind === "quick" ? state.quickMessages : null;
+    if (!list) {
+      var e = state.erp;
+      e.name = data.name || e.name;
+      e.baseUrl = data.baseUrl || e.baseUrl;
+      e.syncInterval = Math.max(1, Number(data.syncInterval) || 15);
+      e.confirmBehavior = data.confirmBehavior;
+      if (data.token) { e.token = data.token; e.tokenSet = true; }
+    } else if (kind === "provider") {
+      var p = id ? findItem(kind, id) : { id: uid("p"), isDefault: false, isTranscriptionDefault: false, apiKeySet: false };
+      if (!p) return;
+      p.name = data.name || "Provedor";
+      p.chatModel = data.chatModel;
+      p.transcriptionModel = data.transcriptionModel;
+      if (data.apiKey) p.apiKeySet = true;
+      if (!id) list.push(p);
+      if (!state.providers.some(function (x) { return x.isDefault; }) && state.providers.length) {
+        state.providers[0].isDefault = true;
+      }
+    } else if (kind === "agent") {
+      var a = id ? findItem(kind, id) : { id: uid("a"), enabled: true };
+      if (!a) return;
+      a.name = data.name || "Agente";
+      a.instructions = data.instructions;
+      if (!id) list.push(a);
+    } else if (kind === "prompt") {
+      var pr = id ? findItem(kind, id) : { id: uid("pr"), enabled: true };
+      if (!pr) return;
+      pr.name = data.name || "Prompt";
+      pr.content = data.content;
+      if (!id) list.push(pr);
+    } else if (kind === "quick") {
+      var q = id ? findItem(kind, id) : { id: uid("q"), enabled: true };
+      if (!q) return;
+      q.name = data.name || "Mensagem rápida";
+      q.category = data.category;
+      q.type = data.type;
+      q.content = data.type === "text" ? (data.content || "") : "";
+      q.fileName = data.type === "text" ? "" : (data.fileName || "arquivo");
+      if (!id) list.push(q);
+    }
+    opt.editor = null;
+    persist();
+    renderAll();
+    showToast(opt, "Alterações salvas com sucesso.", false);
+  }
+
+  /* ------------------------------------------------------------
+     Ações
+     ------------------------------------------------------------ */
+  function removeItem(opt, kind, id, name) {
+    if (!window.confirm("Remover \"" + name + "\"?")) return;
+    var list = kind === "provider" ? state.providers : kind === "agent" ? state.agents :
+      kind === "prompt" ? state.prompts : state.quickMessages;
+    state[keyFor(kind)] = list.filter(function (x) { return x.id !== id; });
+    if (kind === "provider") {
+      if (!state.providers.some(function (p) { return p.isDefault; }) && state.providers.length) state.providers[0].isDefault = true;
+      if (!state.providers.some(function (p) { return p.isTranscriptionDefault; })) {
+        var withTranscription = state.providers.filter(function (p) { return p.transcriptionModel; })[0];
+        if (withTranscription) withTranscription.isTranscriptionDefault = true;
+      }
+    }
+    persist(); renderAll(); showToast(opt, "Item removido.", false);
+  }
+  function keyFor(kind) {
+    return kind === "provider" ? "providers" : kind === "agent" ? "agents" : kind === "prompt" ? "prompts" : "quickMessages";
+  }
+
+  function setQuickStatus(opt, text, kind) {
+    var el = opt.root.querySelector('[data-role="quick-status"]');
+    if (!el) return;
+    el.className = "backup-status" + (kind ? " is-" + kind : "");
+    var icons = { ok: "check", error: "close", busy: "refresh", info: "info" };
+    el.innerHTML = (icons[kind] ? icon(icons[kind]) : "") + "<span>" + esc(text) + "</span>";
+  }
+  function setBackupBusy(opt, busy) {
+    var card = opt.root.querySelector(".backup-card");
+    if (!card) return;
+    card.classList.toggle("is-busy", !!busy);
+    card.querySelectorAll(".backup-btn").forEach(function (btn) { btn.disabled = !!busy; });
+  }
+  function exportQuick(opt) {
+    setBackupBusy(opt, true);
+    setQuickStatus(opt, "Gerando arquivo de backup...", "busy");
+    setTimeout(function () {
+      try {
+        var payload = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), messages: state.quickMessages }, null, 2);
+        var blob = new Blob([payload], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "mensagens-rapidas-" + new Date().toISOString().slice(0, 10) + ".json";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        setBackupBusy(opt, false);
+        setQuickStatus(opt, state.quickMessages.length + " mensagem(ns) exportada(s) com sucesso.", "ok");
+        showToast(opt, "Backup exportado.", false);
+      } catch (e) {
+        setBackupBusy(opt, false);
+        setQuickStatus(opt, "Falha ao exportar: " + e.message, "error");
+      }
+    }, 180);
+  }
+  function importQuick(opt, file) {
+    if (!file) return;
+    if (!/\.json$/i.test(file.name) && file.type !== "application/json") {
+      setQuickStatus(opt, "Formato inválido. Escolha um arquivo .json.", "error");
+      return;
+    }
+    setBackupBusy(opt, true);
+    setQuickStatus(opt, "Lendo " + file.name + "...", "busy");
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(String(reader.result));
+        var incoming = Array.isArray(data.messages) ? data.messages : (Array.isArray(data) ? data : []);
+        if (!incoming.length) throw new Error("Arquivo sem mensagens.");
+        var added = 0;
+        incoming.forEach(function (m) {
+          if (!m || !m.name) return;
+          state.quickMessages.push({
+            id: uid("q"), name: String(m.name), category: String(m.category || ""),
+            type: QUICK_TYPE_LABELS[m.type] ? m.type : "text",
+            content: String(m.content || ""), fileName: String(m.fileName || ""), enabled: m.enabled !== false
+          });
+          added++;
+        });
+        persist(); renderAll();
+        setBackupBusy(opt, false);
+        setQuickStatus(opt, added + " mensagem(ns) importada(s) com sucesso.", "ok");
+        showToast(opt, "Importação concluída: " + added + " mensagem(ns).", false);
+      } catch (e) {
+        setBackupBusy(opt, false);
+        setQuickStatus(opt, "Falha ao importar: " + e.message, "error");
+      }
+    };
+    reader.onerror = function () {
+      setBackupBusy(opt, false);
+      setQuickStatus(opt, "Não foi possível ler o arquivo.", "error");
+    };
+    reader.readAsText(file);
+  }
+  function pickQuickFile(opt) {
+    var card = opt.root.querySelector(".backup-card");
+    if (!card) return;
+    var input = card.querySelector('[data-role="quick-file"]');
+    if (!input) return;
+    input.onchange = function () {
+      if (input.files && input.files[0]) importQuick(opt, input.files[0]);
+      input.value = "";
+    };
+    input.click();
+  }
+
+  function pushErpLog(detail, status, exchange) {
+    var finalStatus = status || "ok";
+    var ex = exchange || erpSampleExchange(detail, finalStatus);
+    state.erp.history.unshift({
+      time: nowTime(), status: finalStatus, detail: detail,
+      request: ex.request, response: ex.response
+    });
+    state.erp.history = state.erp.history.slice(0, 12);
+  }
+  function currentTask() {
+    if (!state.erp.apiTasks[erpApiTask]) {
+      state.erp.apiTasks[erpApiTask] = {
+        enabled: true, method: "GET", path: "", searchParam: "", updatedAfterParam: "",
+        limitParam: "", pageSize: 50, listPath: "", idempotency: false, headers: [], maps: []
+      };
+    }
+    return state.erp.apiTasks[erpApiTask];
+  }
+  function erpSave(opt) {
+    var e = state.erp;
+    if ([0, 5, 15, 60].indexOf(Number(e.syncInterval)) === -1) {
+      showToast(opt, "Escolha um intervalo de sincronização válido.", true); return;
+    }
+    if (["perguntar", "auto", "nunca"].indexOf(e.confirmBehavior) === -1) {
+      showToast(opt, "Escolha uma opção válida para envio ao confirmar pedido.", true); return;
+    }
+    if (!/^https?:\/\/.{6,}$/i.test(e.baseUrl)) {
+      showToast(opt, "Informe o endereço da API no formato https://…", true); return;
+    }
+    if (erpTokenDraft) { e.token = erpTokenDraft; e.tokenSet = true; erpTokenDraft = ""; }
+    e.connected = !!e.baseUrl;
+    e.lastSync = "agora";
+    e.lastError = "";
+    erpTestResult = "Conexão salva com sucesso.";
+    pushErpLog("Configuração de conexão salva");
+    persist(); renderAll();
+    showToast(opt, "Conexão salva com sucesso.", false);
+  }
+  function erpTest(opt) {
+    erpTestResult = "Testando…";
+    renderAll();
+    setTimeout(function () {
+      var ok = /^https?:\/\/.{6,}$/i.test(state.erp.baseUrl);
+      erpTestResult = ok ? "Conexão estabelecida com sucesso." : "Não foi possível conectar. Confira endereço e token.";
+      pushErpLog(erpTestResult, ok ? "ok" : "error");
+      persist(); renderAll();
+      showToast(opt, erpTestResult, !ok);
+    }, 450);
+  }
+  function syncErp(opt, action) {
+    var e = state.erp;
+    if (action === "connect") {
+      if (!e.baseUrl || !e.tokenSet) {
+        showToast(opt, "Configure URL e token antes de conectar.", true); return;
+      }
+      e.connected = true;
+      e.lastSync = "agora";
+      pushErpLog("Conexão estabelecida com o ERP");
+      showToast(opt, "ERP conectado com sucesso.", false);
+    } else if (action === "disconnect") {
+      if (!window.confirm("Desconectar do ERP? Os dados locais e os pedidos serão mantidos.")) return;
+      e.connected = false;
+      pushErpLog("ERP desconectado");
+      showToast(opt, "ERP desconectado.", false);
+    } else {
+      e.lastSync = "agora";
+      e.lastError = "";
+      e.productsCount += 2;
+      pushErpLog("Sincronização manual concluída");
+      showToast(opt, "Sincronização concluída.", false);
+    }
+    persist(); renderAll();
+  }
+  function erpTaskAction(opt, action, index) {
+    if (action === "select") {
+      erpApiOpen = erpApiOpen === index ? null : index;
+      if (erpApiOpen) erpApiTask = erpApiOpen;
+      erpTaskPreview = "";
+      renderAll();
+      return;
+    }
+    var task = currentTask();
+    if (action === "extra-add") { task.headers.push({ name: "", value: "" }); persist(); renderAll(); return; }
+    if (action === "extra-remove") { task.headers.splice(Number(index), 1); persist(); renderAll(); return; }
+    if (action === "map-add") { task.maps.push({ from: "", to: "" }); persist(); renderAll(); return; }
+    if (action === "map-remove") { task.maps.splice(Number(index), 1); persist(); renderAll(); return; }
+    if (action === "save") {
+      options[0].root.querySelectorAll("[data-task-field]").forEach(function (el) {
+        task[el.dataset.taskField] = el.value;
+      });
+      task.pageSize = Math.max(1, Number(task.pageSize) || 50);
+      persist(); renderAll();
+      showToast(opt, "Tarefa salva. A nova chamada já está em uso.", false);
+      return;
+    }
+    if (action === "preview" || action === "test") {
+      var method = task.method || "GET";
+      var path = task.path || "/";
+      erpTaskPreview = method + " https://api.exemplo.com" + path + "\n" +
+        "Cabeçalhos: " + JSON.stringify({ "Content-Type": "application/json" }) + "\n" +
+        (action === "test" ? "Resposta: HTTP 200\nRegistros interpretados: " + (12 + task.maps.length) + "\n" : "Prévia gerada com dados de exemplo.");
+      if (action === "test") pushErpLog("Teste da tarefa executado com sucesso");
+      persist(); renderAll();
+      return;
+    }
+    if (action === "reset") {
+      if (!window.confirm("Restaurar a configuração padrão desta tarefa?")) return;
+      delete state.erp.apiTasks[erpApiTask];
+      erpTaskPreview = "";
+      persist(); renderAll();
+      showToast(opt, "Configuração padrão restaurada.", false);
+    }
+  }
+
+  document.addEventListener("click", function (event) {
+    var target = event.target.closest("[data-action]");
+    if (!target || target.disabled) return;
+    var action = target.dataset.action;
+    var opt = options.filter(function (o) { return target.closest("#mock" + o.index); })[0] || options[0];
+    var id = target.dataset.id;
+
+    switch (action) {
+      case "nav":
+        opt.tab = target.dataset.tab; opt.editor = null;
+        renderAll(); break;
+      case "toggle": {
+        var module = target.dataset.module;
+        if (module) {
+          var list = state[module] || [];
+          var item = list.filter(function (x) { return x.id === id; })[0];
+          if (!item) return;
+          item.enabled = item.enabled === false;
+          persist(); renderAll();
+          showToast(opt, (item.enabled ? "Item ativado." : "Item desativado."), false);
+        } else {
+          var field = target.dataset.field;
+          if (field === "erpTaskEnabled" || field === "erpTaskIdempotency") {
+            var task = currentTask();
+            var prop = field === "erpTaskEnabled" ? "enabled" : "idempotency";
+            task[prop] = !task[prop];
+          } else {
+            state[field] = !state[field];
+          }
+          persist(); renderAll();
+        }
+        break;
+      }
+      case "theme-set":
+        state.theme = target.dataset.value; persist(); renderAll(); break;
+      case "color-set":
+        state.colorTheme = target.dataset.value; persist(); renderAll();
+        showToast(opt, "Tema de cor alterado.", false); break;
+      case "color-add-form":
+        colorEditingKey = null;
+        colorDraft = { name: "", accent: "#128c7e", appBg: "#f1f5f3", surface: "#ffffff", text: "#17211e" };
+        colorFormOpen = true; renderAll(); break;
+      case "color-form-cancel":
+        colorFormOpen = false; colorEditingKey = null; renderAll(); break;
+      case "color-edit": {
+        var theme = state.customColors.filter(function (c) { return c.key === id; })[0];
+        if (!theme) break;
+        var tc = theme.colors || {};
+        colorDraft = {
+          name: theme.label,
+          accent: tc.accent || theme.swatch,
+          appBg: tc.appBg || theme.bg || "#f1f5f3",
+          surface: tc.surface || "#ffffff",
+          text: tc.text || "#17211e"
+        };
+        colorEditingKey = theme.key;
+        colorFormOpen = true;
+        renderAll();
+        break;
+      }
+      case "color-preset":
+        colorDraft.accent = id;
+        renderAll();
+        break;
+      case "color-add": {
+        var name = String(colorDraft.name || "").trim();
+        var accent = colorDraft.accent;
+        var appBg = colorDraft.appBg;
+        var surface = colorDraft.surface;
+        var text = colorDraft.text;
+        if (!name) { showToast(opt, "Informe o nome do tema.", true); return; }
+        var hexOk = [accent, appBg, surface, text].every(function (hex) { return /^#[0-9a-f]{6}$/i.test(hex || ""); });
+        if (!hexOk) { showToast(opt, "Escolha cores válidas.", true); return; }
+        var wasEditing = !!colorEditingKey;
+        var key = colorEditingKey || ("custom-" + uid("c"));
+        var updated = {
+          key: key, label: name.slice(0, 20), swatch: accent,
+          soft: mixHex(accent, 255, 0.88), bg: appBg,
+          darkSoft: mixHex(accent, 0, 0.78), darkBg: mixHex(accent, 0, 0.92),
+          colors: { accent: accent, appBg: appBg, surface: surface, text: text },
+          custom: true
+        };
+        if (colorEditingKey) {
+          state.customColors = state.customColors.map(function (c) { return c.key === key ? updated : c; });
+        } else {
+          state.customColors.push(updated);
+        }
+        state.colorTheme = key;
+        colorFormOpen = false;
+        colorEditingKey = null;
+        colorDraft = { name: "", accent: "#128c7e", appBg: "#f1f5f3", surface: "#ffffff", text: "#17211e" };
+        persist(); renderAll();
+        showToast(opt, "Tema \"" + name + "\" " + (wasEditing ? "atualizado" : "adicionado") + ".", false);
+        break;
+      }
+      case "color-remove": {
+        var keyToRemove = id;
+        state.customColors = state.customColors.filter(function (c) { return c.key !== keyToRemove; });
+        if (state.colorTheme === keyToRemove) state.colorTheme = "default";
+        persist(); renderAll();
+        showToast(opt, "Tema personalizado removido.", false);
+        break;
+      }
+      case "reset-all":
+        if (window.confirm("Restaurar todas as configurações padrão?")) {
+          state = defaults(); persist(); options.forEach(function (o) { o.editor = null; });
+          colorFormOpen = false; colorEditingKey = null;
+          renderAll(); showToast(opt, "Configurações restauradas.", false);
+        }
+        break;
+      case "geral-save": {
+        var input = opt.root.querySelector('[data-field="sessionTimeout"]');
+        var value = input ? Number(input.value) : state.sessionTimeout;
+        if (!Number.isInteger(value) || value < 1 || value > 1440) {
+          showToast(opt, "Informe um valor entre 1 e 1440 minutos.", true); return;
+        }
+        state.sessionTimeout = value; persist(); renderAll();
+        var status = opt.root.querySelector('[data-role="geral-status"]');
+        if (status) { status.textContent = "Salvo."; status.classList.add("cfg-status--ok"); }
+        showToast(opt, "Configurações salvas.", false); break;
+      }
+      case "provider-default":
+        state.providers.forEach(function (p) { p.isDefault = p.id === id; });
+        persist(); renderAll(); showToast(opt, "Provedor padrão de chat atualizado.", false); break;
+      case "provider-transcription":
+        state.providers.forEach(function (p) { p.isTranscriptionDefault = p.id === id; });
+        persist(); renderAll(); showToast(opt, "Provedor padrão de transcrição atualizado.", false); break;
+      case "provider-edit": opt.editor = { kind: "provider", id: id }; renderOption(opt); break;
+      case "provider-remove": removeItem(opt, "provider", id, findItem("provider", id).name); break;
+      case "provider-add": opt.editor = { kind: "provider", id: null }; renderOption(opt); break;
+      case "agent-edit": opt.editor = { kind: "agent", id: id }; renderOption(opt); break;
+      case "agent-remove": removeItem(opt, "agent", id, findItem("agent", id).name); break;
+      case "agent-add": opt.editor = { kind: "agent", id: null }; renderOption(opt); break;
+      case "prompt-edit": opt.editor = { kind: "prompt", id: id }; renderOption(opt); break;
+      case "prompt-remove": removeItem(opt, "prompt", id, findItem("prompt", id).name); break;
+      case "prompt-add": opt.editor = { kind: "prompt", id: null }; renderOption(opt); break;
+      case "quick-edit": opt.editor = { kind: "quick", id: id }; renderOption(opt); break;
+      case "quick-remove": removeItem(opt, "quick", id, findItem("quick", id).name); break;
+      case "quick-add": opt.editor = { kind: "quick", id: null }; renderOption(opt); break;
+      case "backup-toggle":
+        backupOpen = !backupOpen;
+        renderAll();
+        break;
+      case "quick-export": exportQuick(opt); break;
+      case "quick-import":
+        pickQuickFile(opt);
+        break;
+      case "erp-nav":
+        erpTab = id; opt.tab = "erp"; opt.editor = null;
+        renderAll(); break;
+      case "erp-test": erpTest(opt); break;
+      case "erp-save": erpSave(opt); break;
+      case "erp-connect": syncErp(opt, "connect"); break;
+      case "erp-disconnect": syncErp(opt, "disconnect"); break;
+      case "erp-sync": syncErp(opt, "sync"); break;
+      case "erp-export-orders":
+        pushErpLog("Pedidos exportados");
+        persist(); renderAll();
+        showToast(opt, "Pedidos exportados com sucesso.", false); break;
+      case "erp-backup-now":
+        state.erp.backupInfo = "Último backup: " + nowTime().replace(":", "h") + "min";
+        pushErpLog("Backup criado");
+        persist(); renderAll();
+        showToast(opt, "Backup criado com sucesso.", false); break;
+      case "erp-resend": {
+        var order = (state.erp.queue || []).filter(function (o) { return String(o.id) === String(id); })[0];
+        if (order) { order.status = "sincronizado"; pushErpLog("Pedido #" + order.id + " enviado ao ERP"); }
+        persist(); renderAll();
+        showToast(opt, "Pedido enviado ao ERP.", false); break;
+      }
+      case "erp-task-select": erpTaskAction(opt, "select", id); break;
+      case "erp-task-save": erpTaskAction(opt, "save"); break;
+      case "erp-task-preview": erpTaskAction(opt, "preview"); break;
+      case "erp-task-test": erpTaskAction(opt, "test"); break;
+      case "erp-task-reset": erpTaskAction(opt, "reset"); break;
+      case "erp-extra-add": erpTaskAction(opt, "extra-add"); break;
+      case "erp-extra-remove": erpTaskAction(opt, "extra-remove", target.dataset.index); break;
+      case "erp-map-add": erpTaskAction(opt, "map-add"); break;
+      case "erp-map-remove": erpTaskAction(opt, "map-remove", target.dataset.index); break;
+      case "erp-log-row": {
+        var rowIndex = Number(target.dataset.index);
+        var wasOpen = erpLogOpenIndex === rowIndex;
+        erpLogOpenIndex = wasOpen ? null : rowIndex;
+        if (!wasOpen) erpLogDetailTab = "request";
+        renderAll(); break;
+      }
+      case "erp-log-detail-tab":
+        erpLogDetailTab = id; renderAll(); break;
+      case "erp-log-filter":
+        erpLogFilter = id; erpLogOpenIndex = null; renderAll(); break;
+      case "erp-log-close":
+        erpLogOpenIndex = null; renderAll(); break;
+      case "editor-cancel": opt.editor = null; renderOption(opt); break;
+      case "editor-save": saveEditor(opt, target.dataset.kind, target.dataset.id || null, readEditor(opt)); break;
+      default: break;
+    }
+  });
+
+  document.addEventListener("change", function (event) {
+    var el = event.target;
+    if (!el.matches) return;
+    if (el.matches('[data-efield="type"]')) {
+      var overlay = el.closest(".editor-overlay");
+      if (overlay) updateQuickTypeFields(overlay, el.value);
+    }
+    if (el.matches("[data-erp-field]")) {
+      var field = el.dataset.erpField;
+      if (field === "syncInterval") state.erp.syncInterval = Number(el.value);
+      else state.erp[field] = el.value;
+      persist();
+      if (field === "mode") renderAll();
+    }
+    if (el.matches("[data-task-field]")) {
+      currentTask()[el.dataset.taskField] = el.value;
+      persist();
+    }
+  });
+
+  document.addEventListener("input", function (event) {
+    var el = event.target;
+    if (!el.matches) return;
+    if (el.matches('[data-field="sessionTimeout"]')) {
+      var v = Number(el.value);
+      if (Number.isInteger(v) && v >= 1 && v <= 1440) { state.sessionTimeout = v; persist(); }
+    }
+    if (el.matches("[data-color-input]")) { colorDraft[el.dataset.colorInput] = el.value; return; }
+    if (el.matches('[data-role="erp-log-search"]')) {
+      erpLogQuery = el.value;
+      var term = erpLogQuery.trim().toLowerCase();
+      var card = el.closest(".cfg-card");
+      if (card) {
+        card.querySelectorAll(".erp-log-entry").forEach(function (entry) {
+          var msg = entry.querySelector(".erp-log-msg");
+          var time = entry.querySelector("time");
+          var text = ((msg ? msg.textContent : "") + " " + (time ? time.textContent : "")).toLowerCase();
+          var statusOk = erpLogFilter === "all" ||
+            (erpLogFilter === "ok" ? !entry.classList.contains("is-error") : entry.classList.contains("is-error"));
+          entry.hidden = !(statusOk && (!term || text.indexOf(term) !== -1));
+        });
+        var visible = card.querySelectorAll(".erp-log-entry:not([hidden])").length;
+        var empty = card.querySelector(".erp-empty");
+        if (empty) empty.hidden = visible !== 0;
+      }
+      return;
+    }
+    if (el.matches('[data-erp-field="token"]')) { erpTokenDraft = el.value; return; }
+    if (el.matches("[data-extra]")) {
+      var task = currentTask();
+      var row = task.headers[Number(el.dataset.index)];
+      if (row) { row[el.dataset.extra === "header-name" ? "name" : "value"] = el.value; persist(); }
+    }
+    if (el.matches("[data-map]")) {
+      var t2 = currentTask();
+      var link = t2.maps[Number(el.dataset.index)];
+      if (link) { link[el.dataset.map] = el.value; persist(); }
+    }
+  });
+
+  /* Arrastar e soltar arquivo de backup na área de importação */
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest || !event.target.closest('[data-role="quick-drop"]')) return;
+    var opt = options.filter(function (o) {
+      return event.target.closest("#mock" + o.index);
+    })[0] || options[0];
+    pickQuickFile(opt);
+  });
+  document.addEventListener("dragover", function (event) {
+    if (!event.target.closest || !event.target.closest('[data-role="quick-drop"]')) return;
+    event.preventDefault();
+    event.target.closest('[data-role="quick-drop"]').classList.add("is-dragover");
+  });
+  document.addEventListener("dragleave", function (event) {
+    if (!event.target.closest || !event.target.closest('[data-role="quick-drop"]')) return;
+    event.target.closest('[data-role="quick-drop"]').classList.remove("is-dragover");
+  });
+  document.addEventListener("drop", function (event) {
+    if (!event.target.closest || !event.target.closest('[data-role="quick-drop"]')) return;
+    event.preventDefault();
+    var drop = event.target.closest('[data-role="quick-drop"]');
+    drop.classList.remove("is-dragover");
+    var file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+    if (!file) return;
+    var opt = options.filter(function (o) { return drop.closest("#mock" + o.index); })[0] || options[0];
+    importQuick(opt, file);
+  });
+
+  applyTheme();
+  renderAll();
+})();
+</script>
+</body>
+</html>
